@@ -39,7 +39,7 @@ curl.exe --fail http://localhost:8088/api/v1/health
 
 创建项目时，在同一事务内写入项目及首期，然后设置 `current_phase_id`。数据库时间按 UTC 存储，计算工作日时按 Asia/Shanghai 取本地日期。分片长度和序号上限以任务信息校验。自动提交候选按窗口持久化，业务写入时用审计去重键防止记录重复。
 
-基础接口见 [OpenAPI 契约](../docs/openapi.yaml)。[1217 联调契约](../../docflow-frontend-1217/docflow-frontend/docs/openapi.yaml) 另包含批注和下载权限字段。
+基础接口见 [OpenAPI 契约](../docs/openapi.yaml)。[1217 联调契约](../../docflow-frontend/docs/openapi.yaml) 另包含批注和下载权限字段。
 
 ## 复核批注
 
