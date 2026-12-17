@@ -1,0 +1,208 @@
+/* B — dual document workspace, C — review threads. Keep the paper itself white. */
+#root dialog:has(.reader.rv-desk){width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:none;border-radius:0;display:flex;flex-direction:column;overflow:hidden}
+#root dialog:has(.rv-desk)>.modal-title{display:none}
+#root :is(.rv-desk,.rv-external-log){
+  --paper:#fff;--soft:#f8fafc;--line:#d8e0ef;--ink:#192b49;--muted:#586b89;--blue:#245bcc;
+  --canvas:#e8edf3;--tint:#ecf3ff;--highlight:#8aa9fa;
+  color:var(--ink);background:var(--paper);font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;
+}
+html[data-theme=dark] #root :is(.rv-desk,.rv-external-log){
+  --paper:#1d1f23;--soft:#24272b;--line:#42454b;--ink:#edf0f5;--muted:#afb4bd;--canvas:#42464d;
+  --blue:#a3c6ff;--tint:#ffffff13;--highlight:#6286c2
+}
+html[data-theme=light] #root .rv-desk.rv-split{
+  --paper:#fff;--soft:#f9fafb;--line:#ced1d6;--muted:#585f68;--ink:#252932;
+  --canvas:#d2d5da;--blue:#175cd3;--tint:#0001
+}
+html[data-theme=dark] #root .rv-desk.rv-single{
+  --paper:#283242;--soft:#252e3d;--line:#404d61;--muted:#b6c3d6;--ink:#eff3ff;
+  --canvas:#1b222d;--blue:#9bbaff;--tint:#324563
+}
+html:is([data-mode=auto],[data-theme=light]) #root .rv-desk.rv-single{
+  color-scheme:light;--paper:#fff;--soft:#f9fafc;--line:#dce2eb;--muted:#5e7086;--ink:#1d2a3e;
+  --canvas:#e9edf3;--blue:#254fac;--tint:#edf3ff;--highlight:#789ce0;--warn:#ac470e
+}
+#root .reader.review.rv-desk{min-height:0;display:flex;flex-direction:column;flex:1;gap:0;overflow:hidden}
+#root .rv-desk :is(.rv-head,.rv-tools,.rv-pane-header,.rv-foot){
+  display:flex;flex:none;align-items:center;white-space:nowrap;background:var(--soft);
+  padding:0 20px;gap:9px;border-bottom:1px solid var(--line);height:48px;color:var(--ink)
+}
+#root .rv-desk .rv-flex{flex:1}
+#root .rv-desk :is(.rv-head,.rv-tools,.rv-foot)>i{width:1px;height:18px;background:var(--line);margin:0 9px}
+#root .rv-desk .rv-head{height:52px;background:var(--paper);gap:10px;color:var(--muted)}
+#root .rv-desk .rv-head strong:first-child{font:bold 19px Georgia,serif;letter-spacing:-.6px;color:var(--blue)}
+html[data-theme=dark] #root .rv-desk .rv-head strong:first-child{color:var(--ink)}
+#root .rv-desk .rv-head :is(strong:not(:first-child),span:not(:last-of-type)){white-space:nowrap;text-overflow:ellipsis;max-width:24vw;overflow:hidden}
+#root .rv-desk .rv-head strong:not(:first-child){font-size:14px;color:var(--ink);font-weight:600}
+#root .rv-single .rv-head{height:60px;font-size:14px;gap:12px;padding:0 24px}
+#root .rv-single .rv-head strong:not(:first-child){font-size:16px}
+html #root .rv-desk.rv-single .rv-head strong:first-child{color:var(--blue);font-size:20px}
+#root .rv-single .rv-tools{height:50px;padding:0 24px}
+#root .rv-single .rv-tools button{font-size:14px}
+#root .rv-desk .rv-head :is(i,b,button,span:last-of-type){flex:none}
+#root .rv-desk .rv-head strong:not(:first-child){min-width:110px}
+#root .rv-desk .rv-warning{color:var(--warn);font-weight:600}
+#root :is(.rv-desk,.rv-external-log) [role=alert]{padding:8px 16px;color:var(--warn);background:var(--soft);overflow-wrap:anywhere}
+#root .rv-desk .rv-head b{padding:4px;color:white;background:#d84d44;font:700 10px/1.5 "Segoe UI",sans-serif;clip-path:polygon(0 0,75% 0,100% 24%,100% 100%,0 100%);border-radius:3px;max-width:50px;overflow:hidden}
+#root :is(.rv-desk,.rv-external-log) button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  min-height:31px;padding:5px 9px;border:0;background:transparent;color:var(--ink);
+  font:500 13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;box-shadow:none;border-radius:5px;transform:none
+}
+#root :is(.rv-desk,.rv-external-log) button:is(:hover:not(:disabled),[aria-pressed=true]){color:var(--blue);background:var(--tint)}
+#root :is(.rv-desk,.rv-external-log) button.rv-primary{background:#295abc;color:white;padding:6px 11px}
+#root :is(.rv-desk,.rv-external-log) button.rv-primary:hover:not(:disabled){background:#1d499e;color:white}
+#root .rv-desk .rv-tools{gap:5px}
+#root .rv-desk .rv-tools :is(.rv-percent,input[type=number]){
+  background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;min-height:0;
+  width:50px;height:26px;padding:0 2px;font-size:13px;text-align:center;appearance:textfield
+}
+#root .rv-desk .rv-tools input[type=number]{width:42px}
+.rv-tools input::-webkit-inner-spin-button,.rv-tools input::-webkit-outer-spin-button{appearance:none}
+#root .rv-desk .rv-tools form{color:var(--muted)}
+#root .rv-desk .rv-pane-header{gap:9px;height:40px}
+#root .rv-desk .rv-pane-header strong{font-weight:600;color:var(--blue)}
+#root .rv-desk .rv-pane-header span:last-of-type{color:var(--muted);font-size:12px}
+#root .rv-desk .rv-pane-header button{padding:0 6px;font-size:18px}
+#root .rv-desk .rv-foot{height:30px;background:var(--paper);border:0;gap:12px;font-size:12px;color:var(--muted)}
+#root .rv-desk .rv-foot button{min-height:23px;padding:0 5px;color:inherit;font-size:12px;max-width:200px;overflow:hidden}
+#root .rv-desk .reading-area{display:flex;position:relative;min-height:0;gap:1px;flex-direction:row;background:var(--line)}
+#root .rv-desk .reading-area.with-film{--film-width:clamp(112px,10vw,143px);padding-left:var(--film-width)}
+#root .rv-desk .rv-sheets{display:flex;gap:1px;flex:1;min-height:0;min-width:0}
+#root .rv-desk .rv-sheets.rv-swipe{position:relative;display:grid;grid-template:100% / minmax(0,1fr)}
+#root .rv-desk .rv-swipe .review-pane{grid-area:1/1;background:transparent;pointer-events:none}
+#root .rv-desk .rv-swipe :is(.rv-pane-header,.film,.pdfPages){pointer-events:auto}
+#root .rv-desk .rv-swipe .rv-previous .rv-pane-header{margin-right:50%}
+#root .rv-desk .rv-swipe .rv-current .rv-pane-header{margin-left:50%}
+#root .rv-desk .rv-swipe .rv-current :is(.viewer,.reading-paper){background:transparent}
+#root .rv-desk .rv-swipe .rv-current .pdfPages{clip-path:inset(0 0 0 var(--divider))}
+#root .rv-desk .rv-swipe .reading-paper .film{left:calc(0px - var(--film-width))}
+#root .rv-desk .rv-divider{position:absolute;inset:40px 0 0;pointer-events:none;z-index:2}
+#root .rv-desk .rv-divider::before{
+  content:"";position:absolute;inset:0 auto 0 var(--divider);width:2px;background:#447ad6;box-shadow:0 0 8px #15244350
+}
+#root .rv-desk .rv-divider input{
+  position:absolute;top:50%;left:0;transform:translateY(-50%);padding:0;border:0;width:100%;margin:0;
+  appearance:none;opacity:0;cursor:ew-resize;pointer-events:auto
+}
+#root .rv-desk .rv-divider span{
+  position:absolute;left:clamp(16px,var(--divider),calc(100% - 16px));top:50%;transform:translate(-50%,-50%);
+  border-radius:50%;background:#295abc;color:#fff;width:32px;height:32px;display:grid;place-items:center;font-size:20px
+}
+#root .rv-desk .rv-divider:focus-within span{outline:2px solid var(--blue);outline-offset:3px}
+#root .rv-desk .review-pane{display:flex;flex:1;flex-direction:column;min-height:0;gap:0}
+#root .rv-desk .review-pane :is(.reading-paper,.viewer,.pdfPages){
+  min-height:0;height:auto;flex:1;border:0;background:var(--canvas);box-shadow:none;border-radius:0
+}
+#root .review.rv-desk .reading-paper .viewer .pdfPages{padding-block:19px;scrollbar-width:thin;scrollbar-gutter:stable both-edges}
+#root .review.rv-desk.rv-single .reading-paper .viewer .pdfPages{padding-block:24px}
+#root .rv-desk .review-pane .reading-paper>p{margin:auto;padding:24px;color:var(--ink);background:var(--soft);border-radius:8px}
+#root .rv-desk .rv-image-sheet{position:relative;flex:none;margin:auto;background:white}
+#root .rv-desk .rv-image-sheet img{display:block;max-width:none;max-height:none}
+#root .rv-desk .pdfPages section{box-shadow:0 3px 14px #10182c22,0 1px 3px #12203a24;background:white}
+html[data-theme=dark] #root .rv-desk .pdfPages section{box-shadow:0 3px 14px #0005}
+#root .rv-desk .reading-paper .film{
+  position:absolute;inset:0 auto 0 0;width:clamp(111px,calc(10vw - 1px),142px);display:flex;
+  flex-direction:column;align-items:center;gap:12px;padding:16px 0;background:var(--soft);
+  color:var(--muted);overflow:auto;scrollbar-width:thin;font-size:12px;z-index:3
+}
+#root .rv-desk .reading-paper .film button{display:block;flex:none;min-height:max-content;padding:8px;font-size:12px;color:var(--muted)}
+#root .rv-desk .reading-paper .film button[aria-current=true]{background:var(--tint);color:var(--blue)}
+#root .rv-desk .reading-paper .film canvas{display:block;width:75px;height:auto;max-height:125px;object-fit:contain;margin:0 auto 7px;box-shadow:0 1px 3px #09101e44}
+#root .rv-desk .reading-paper .film button[aria-current=true] canvas{outline:2px solid var(--blue);outline-offset:3px}
+.rv-change{position:absolute;background:#2ecc793e;mix-blend-mode:multiply;pointer-events:none}
+.rv-change.rv-before{background:#fa674238}
+.rv-change.rv-hit{outline:2px solid #e8a617;outline-offset:2px}
+.rv-pick{position:absolute;inset:0;cursor:crosshair}
+#root .rv-desk .reading-paper button.rv-fragment{
+  position:absolute;min-height:0;padding:0;border-radius:0;border-bottom:2px solid #608ee4;
+  background:#dce9ff;mix-blend-mode:multiply
+}
+#root .rv-desk .reading-paper button.rv-fragment.rv-resolved{background:#d9eee4;border-color:#5d9a7f}
+#root .rv-desk .reading-paper button.rv-fragment:is(.rv-chosen,:hover){
+  background:#ffeaa3;border-color:#e4aa2b;outline:2px solid #376ad7;outline-offset:2px
+}
+#root .rv-desk button.rv-pin,.rv-pick b{
+  position:absolute;min-height:0;width:23px;height:23px;padding:0;display:grid;place-items:center;
+  margin:-11px 0 0 -11px;background:#d8e6ff;border-radius:8px 8px 8px 0;color:#19408a;font-weight:600
+}
+#root .rv-desk button.rv-pin.rv-chosen,.rv-pick b{background:#ffda6a;color:#674408}
+#root .rv-desk button.rv-pin.rv-resolved{background:#d9eee4;color:#276848}
+#root .rv-desk .reading-paper button.rv-pin:is(:hover,.rv-chosen){outline:2px solid #376ad7;outline-offset:1px;background:#ffda6a;color:#674408}
+#root .rv-desk .rv-side{flex:0 0 clamp(306px,26vw,400px);min-width:0;background:var(--paper);overflow:auto;scrollbar-width:thin;padding:21px 23px;overflow-wrap:anywhere}
+#root .rv-single .rv-side{flex-basis:clamp(342px,26vw,400px);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+#root .rv-single .rv-side .rv-card p{font-size:14px;line-height:1.75}
+#root .rv-desk .rv-thread-controls{display:flex;align-items:center;gap:5px;margin:0 0 12px;color:var(--muted);font-size:12px}
+#root .rv-desk .rv-thread-controls span{flex:1}
+#root .rv-desk .rv-thread-controls button{min-height:27px;padding:3px 6px;font-size:12px}
+#root .rv-list .rv-card{cursor:pointer}
+#root .rv-desk .rv-side[hidden]{display:none}
+.rv-row,.rv-author,.rv-actions{display:flex;align-items:center;gap:10px}
+.rv-row{justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:15px}
+#root .rv-desk .rv-row h3{font-size:17px;font-weight:600;margin:0}
+#root .rv-side .version-log{font-size:13px;padding:11px;background:var(--soft)}
+#root .rv-side .version-log summary{color:var(--ink)}
+#root .rv-side .version-log p{font-size:12px;margin:0;border-color:var(--line)}
+#root .rv-card{padding:16px;border:1px solid var(--line);border-radius:8px;margin-bottom:17px;text-align:left}
+#root .rv-card.rv-selected,#root .rv-card.rv-decision{border-color:var(--highlight);box-shadow:0 2px 12px #356acf0c}
+#root .rv-author{gap:11px;color:var(--muted);font-size:12px}
+#root .rv-author strong{font-size:13px;color:var(--ink);white-space:nowrap;font-weight:600}
+.rv-author b{display:grid;place-items:center;width:31px;height:31px;color:#2051b5;background:#e4ebff;border-radius:50%}
+.rv-author b.rv-external{background:#daeee8;color:#17645d}
+#root :is(.rv-desk,.rv-external-log) button.rv-quote,#root .rv-side blockquote{
+  display:block;white-space:pre-wrap;text-align:left;width:100%;border-left:3px solid var(--highlight);border-radius:0;background:var(--canvas);
+  padding:8px 10px;margin:14px 0;color:var(--ink);overflow-wrap:anywhere
+}
+#root :is(.rv-desk,.rv-external-log) .rv-selected button.rv-quote,#root .rv-side blockquote{border-color:#f4bb43}
+#root .rv-card p{font-size:13px;line-height:1.8;margin:11px 0 15px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+#root .rv-card :is(input:not([type=checkbox]),textarea){display:block;resize:vertical;min-width:0;width:100%;padding:9px 11px;margin:9px 0;background:var(--paper);color:var(--ink);border:1px solid var(--line);font:inherit;border-radius:5px}
+#root .rv-actions{justify-content:flex-end;margin-top:8px;gap:7px;color:var(--muted)}
+#root .rv-card .rv-actions button{padding:5px 10px}
+#root .rv-side .rv-add{display:flex;width:100%;margin:0 0 15px;background:var(--tint);color:var(--blue)}
+#root dialog:has(.rv-external-log){width:min(640px,80vw)}
+#root .rv-external-log{padding:17px}
+#root .rv-external-log .version-log{padding:11px}
+#root .rv-external-log .version-log summary{color:var(--ink)}
+#root .rv-external-log .version-log p{border-color:var(--line)}
+#root .studio dialog:has(.rv-reader){width:min(96vw,1400px);height:94dvh;padding:0}
+#root .studio dialog:has(.rv-reader) .modal-title{padding:10px 18px}
+#root .studio dialog:has(.rv-reader) .modal-title h2{font-weight:600;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#root .rv-reader{gap:0;min-height:0}
+#root .rv-reader .toolbar{
+  display:flex;align-items:center;gap:6px;border-radius:0;background:var(--soft);padding:8px 14px;
+  border-bottom:1px solid var(--line);font-size:13px
+}
+#root .rv-reader .toolbar button{font-size:13px;padding:5px 10px;gap:8px}
+#root .rv-reader .rv-read-pages{display:flex;align-items:center;gap:9px;margin-left:auto}
+#root .rv-reader .rv-read-pages input[type=number]{width:50px;min-height:0;padding:3px 5px;text-align:center;appearance:textfield}
+#root .rv-reader .segments{padding:0;margin-left:auto}
+#root .rv-reader .reading-area{gap:0;min-height:0}
+#root .rv-reader .reading-area nav button{padding:12px;font-size:13px}
+#root .rv-reader .reading-area nav button[aria-current]{background:var(--keybg);color:var(--dfkey)}
+#root .rv-reader .reading-paper,#root .rv-reader .viewer,#root .rv-reader .pdfPages{
+  display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;height:auto;border:0;border-radius:0;background:var(--canvas)
+}
+#root .rv-reader .pdfPages{display:block;padding-block:20px;scrollbar-width:thin;scrollbar-gutter:stable both-edges}
+#root .rv-reader .rv-image-sheet{margin:auto}
+#root .rv-reader .rv-image-sheet img{display:block;max-width:none;max-height:none}
+@media(max-width:1240px){
+  #root .rv-desk .rv-tools{padding-inline:10px;gap:2px}
+  #root .rv-desk .rv-tools button{padding-inline:6px}
+  #root .rv-desk .rv-side{padding:14px}
+  #root .rv-desk .rv-card{padding:12px}
+  #root .rv-desk .rv-pane-header{padding-inline:9px;gap:5px}
+}
+@media(max-height:800px){
+  #root .rv-desk .rv-side{padding:16px}
+  #root .rv-desk .rv-card{padding:13px;margin-bottom:12px}
+  #root .review.rv-desk.rv-single .reading-paper .viewer .pdfPages{padding-block:16px}
+}
+@media(max-width:1050px){
+  #root .rv-desk .rv-head{gap:5px;padding-inline:10px}
+  #root .rv-desk .rv-tools,#root .rv-desk .rv-foot{overflow:auto;scrollbar-width:thin;gap:2px}
+  #root .rv-desk :is(.rv-tools,.rv-foot)>i{margin-inline:2px}
+  #root .rv-desk .rv-side{flex-basis:284px}
+  #root .rv-desk .rv-tools button{padding-inline:5px}
+  #root .rv-desk .rv-pane-header{padding-inline:4px;gap:4px}
+  #root .rv-desk .rv-pane-header button{padding-inline:3px}
+}
