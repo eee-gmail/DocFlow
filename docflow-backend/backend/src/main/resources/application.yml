@@ -1,0 +1,56 @@
+spring:
+  task:
+    scheduling:
+      pool:
+        size: 3
+  application:
+    name: docflow-backend
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:./.env[.properties]
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:docflow}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    username: ${MYSQL_USER:docflow}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      connection-timeout: 5000
+  flyway:
+    clean-disabled: true
+
+server:
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: "${DOCFLOW_TRUSTED_PROXY_REGEX:(?!)}"
+      remote-ip-header: x-real-ip
+      protocol-header: x-forwarded-proto
+  port: ${BACKEND_PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: DOCFLOW_SESSION
+        path: /api/v1
+        http-only: true
+        same-site: lax
+
+docflow:
+  public-origin: ${DOCFLOW_PUBLIC_ORIGIN:}
+  workday-count: ${DOCFLOW_WORKDAY_COUNT:20}
+  max-chunk-writes: ${DOCFLOW_MAX_CHUNK_WRITES:16}
+  zip-max-bytes: ${DOCFLOW_ZIP_MAX_BYTES:10737418240}
+  storage-root: ${DOCFLOW_STORAGE_ROOT:./data}
+
+management:
+  endpoints:
+    web:
+      base-path: /api/v1
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: always
+      show-details: never
+

@@ -1,0 +1,6 @@
+artifacts/*.bin
+artifacts/*.crdownload
+artifacts/native-*
+artifacts/logs/
+browser/sha256.umd.min.js
+__pycache__/

@@ -1,0 +1,3 @@
+samples/large/*.zip
+samples/large/*.copying
+__pycache__/

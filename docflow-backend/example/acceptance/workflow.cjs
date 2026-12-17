@@ -1,0 +1,46 @@
+﻿const {login,project,iso,assert}=require('./common.cjs')
+const sha=b=>require('crypto').createHash('sha256').update(b).digest('hex')
+const wait=ms=>new Promise(r=>setTimeout(r,ms))
+;(async()=>{
+const internal=await login('internal'),a=await login('a')
+
+const data=(p,name,bytes)=>({projectId:p.id,name,sha256:sha(bytes),size:bytes.length,chunkSize:8388608})
+const put=(id,i,bytes,status)=>a('/uploads/'+id+'/chunks/'+i,bytes,status,{'X-Chunk-SHA256':sha(bytes)})
+async function save(p,name){
+const bytes=Buffer.from('Docflow QA '+p.code+' '+name+' '+crypto.randomUUID())
+let t=await a('/uploads/init',data(p,name,bytes))
+await put(t.uploadId,0,bytes)
+t=await a('/uploads/'+t.uploadId+'/complete',{})
+for(let i=0;i<30&&t.status==='MERGING';i++){await wait(300);t=await a('/uploads/'+t.uploadId)}
+assert.equal(t.status,'COMPLETED');return t.file}
+const reg=await project(internal,'QA-REG','注册阶段与提交锁定')
+if(reg.phase==='ACCEPTANCE'){
+const saved=await save(reg,'acceptance.txt')
+await a('/projects/'+reg.id+'/submit',{files:[{fileId:saved.id,version:saved.version}]})
+await internal('/projects/'+reg.id+'/phase',{registrationAt:iso(-60000),version:reg.version})}
+const files=p=>a('/projects/'+p.id+'/files')
+if(!(await files(reg)).some(f=>f.phase==='REGISTRATION'))await save(reg,'registration.txt')
+console.log('registration', (await files(reg)).map(f=>[f.phase,f.state]))
+const p=await project(internal,'QA-CLOSE','临期与自动提交',65)
+const seconds=Number(process.argv[2]||35)
+assert(Number.isInteger(seconds)&&seconds>=15&&seconds<=3600)
+if(Date.parse(p.effectiveClosesAt)>Date.now())return console.log('Active window',p.effectiveClosesAt)
+const until=iso(seconds*1000)
+await internal('/projects/'+p.id+'/upload-window',{until,reason:'验收定时提交和截止后分片拦截'})
+const t0=Date.now()
+const draft=await save(p,'auto-'+t0+'.txt')
+console.log('deadline',until,draft.name)
+if(seconds>90)return
+const bytes=require('crypto').randomBytes(8388625)
+const t=await a('/uploads/init',data(p,'unfinished-'+t0+'.bin',bytes))
+await put(t.uploadId,0,bytes.subarray(0,8388608))
+await wait(Date.parse(until)-Date.now()+800)
+await put(t.uploadId,1,bytes.subarray(8388608),403)
+await a('/uploads/init',data(p,'late.txt',Buffer.from('late')),403)
+await wait(7000)
+const rows=await files(p)
+assert.equal(rows.find(f=>f.id===draft.id).state,'SUBMITTED')
+assert(!rows.some(f=>f.name.startsWith('unfinished-')))
+assert.deepEqual((await a('/uploads/'+t.uploadId)).uploadedChunks,[0])
+console.log('deadline 403, intact chunk 0 only, no incomplete file; auto submit OK')
+})()

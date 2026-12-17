@@ -1,0 +1,71 @@
+{
+  "origin": "http://127.0.0.1:18092",
+  "run": "20261215-103435-72452",
+  "capturedAt": "2026-12-15T02:38:25.204156+00:00",
+  "projects": {
+    "acceptance": {
+      "label": "受理开放",
+      "id": "da4bfd3f-ae74-46d4-bf5d-09722b7e9ee5",
+      "code": "DAY2-20261215-103435-72452-ACC",
+      "organizationId": "org-demo-a",
+      "phase": "ACCEPTANCE",
+      "canUpload": true,
+      "cutoff": "2027-01-11T16:00:00Z",
+      "cutoffAsiaShanghai": "2027-01-12T00:00:00+08:00"
+    },
+    "registration": {
+      "label": "注册开放",
+      "id": "46027fae-0cee-4ee1-bdd4-542ca071bc8d",
+      "code": "DAY2-20261215-103435-72452-REG",
+      "organizationId": "org-demo-a",
+      "phase": "REGISTRATION",
+      "canUpload": true,
+      "cutoff": "2027-01-12T16:00:00Z",
+      "cutoffAsiaShanghai": "2027-01-13T00:00:00+08:00"
+    },
+    "nearDeadline": {
+      "label": "临近截止",
+      "id": "4d370608-5eac-4a68-8495-19c124907344",
+      "code": "DAY2-20261215-103435-72452-NEAR",
+      "organizationId": "org-demo-b",
+      "phase": "ACCEPTANCE",
+      "canUpload": true,
+      "cutoff": "2026-12-15T04:34:37.756075Z",
+      "cutoffAsiaShanghai": "2026-12-15T12:34:37.756075+08:00",
+      "fileExamples": {
+        "savedDraft": {
+          "id": "48005ef1-b511-4f02-9568-776c4358c4bf",
+          "path": "runs/20261215-103435-72452/样本/临近与到期/临近截止已保存.txt",
+          "sha256": "7efa5f2eef2e07205977ecc6ef31f24b5ec67326f4f4fe4e0d7a914ad808ca59"
+        },
+        "partialUpload": {
+          "uploadId": "a62ab40f-dd73-4f79-aecd-3c2b6512f9b7",
+          "uploadedChunks": [
+            0
+          ],
+          "path": "runs/20261215-103435-72452/样本/临近与到期/待续传-17字节尾片.bin",
+          "size": 8388625,
+          "sha256": "64c5737fb986e5fdb2561ea675d2e846c9133d6944eb24fc0729a806d80c46b9"
+        }
+      }
+    },
+    "expired": {
+      "label": "已超期",
+      "id": "0f572402-7436-4188-a153-781079636b10",
+      "code": "DAY2-20261215-103435-72452-LATE",
+      "organizationId": "org-demo-b",
+      "phase": "ACCEPTANCE",
+      "canUpload": false,
+      "cutoff": "2026-12-15T02:38:23.648736Z",
+      "cutoffAsiaShanghai": "2026-12-15T10:38:23.648736+08:00",
+      "fileExamples": {
+        "submitted": {
+          "id": "37210981-e6c5-4627-b6a0-f8cb4979629b",
+          "sha256": "b983ba904c0a7b8d885c5dad0b4aeeec298f7658b40e77479810534b4370a6c8",
+          "path": "runs/20261215-103435-72452/样本/临近与到期/已超期项目历史提交件.txt",
+          "autoSubmitAudit": "70"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>底稿智传浏览器传输验收</title>
+<style>
+body { margin: 48px auto; width: min(740px, calc(100% - 40px)); color: #18212c; background: #f5f7fa; font: 16px system-ui, sans-serif; }
+section { background: #fff; border: 1px solid #dce2ea; padding: 24px; }
+h1 { margin-top: 0; }
+label { display: block; margin: 12px 0; }
+button { background: #1551a0; color: white; padding: 8px 14px; border: 0; border-radius: 4px; cursor: pointer; }
+progress { display: block; width: 100%; margin: 20px 0 8px; }
+output { display: block; overflow-wrap: anywhere; }
+</style>
+<script defer src="sha256.umd.min.js"></script>
+<script defer src="transfer.js"></script>
+</head>
+<body>
+<section>
+<h1>底稿智传浏览器传输验收</h1>
+<label>上传源文件 <input id="source" type="file"></label>
+<button id="picker" type="button">选择流式下载的保存位置</button>
+<progress id="progress" value="0" max="1" aria-label="传输进度"></progress>
+<output id="status" aria-live="polite">等待传输测试</output>
+</section>
+</body>
+</html>
