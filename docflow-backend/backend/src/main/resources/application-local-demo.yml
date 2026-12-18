@@ -1,0 +1,9 @@
+spring:
+  config:
+    import: "optional:file:../.env.local[.properties],optional:file:./.env.local[.properties]"
+
+docflow:
+  demo:
+    password-a: ${DOCFLOW_DEMO_PASSWORD_A}
+    password-b: ${DOCFLOW_DEMO_PASSWORD_B}
+    password-internal: ${DOCFLOW_DEMO_PASSWORD_INTERNAL}

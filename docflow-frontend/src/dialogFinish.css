@@ -1,0 +1,227 @@
+/* The same paper, type and focus colors as the library in both themes. */
+#root .studio .toast {
+  inset: auto auto 26px 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(520px,75vw);
+  max-height: 24vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 9px 10px 9px 16px;
+  gap: 14px;
+  box-shadow: 0 5px 24px #051b3326;
+}
+#root .studio .toast button {color:var(--dfkey);min-height:25px;padding:2px 6px;font-size:13px}
+#root .studio:has(.selection-bar) .toast {bottom:92px}
+#root .studio .dock {filter:none}
+#root .studio .dock .dock-head {
+  color:var(--ink); background:var(--paper); border:1px solid var(--line);
+  padding:11px 16px;box-shadow:0 5px 18px #051b331a;border-radius:10px
+}
+#root .studio .dock .dock-head:hover {background:var(--hover)}
+#root .studio .dock .dock-head i {background:var(--good);width:7px;height:7px;box-shadow:none}
+#root .studio .dock .dock-head b {font-size:14px;color:var(--dfkey)}
+#root .studio .dock>section {box-shadow:0 10px 30px #051b3326}
+
+/* Regular business forms only. Fullscreen PDF review and the preview drawer own their layout. */
+#root .studio dialog:has(> :is(.form-stack,.desk-window,.desk-upload)) {
+  padding: 0;
+  width: min(540px,85vw);
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 16px 70px #051b3326;
+  & > .modal-title {padding:14px 22px;gap:20px}
+  & > .modal-title button {font-size:13px;color:var(--muted);padding:4px 6px}
+  & > .modal-title h2 {font-size:17px;margin:0;font-weight:600}
+  & > :is(.form-stack,.desk-window,.desk-upload) {padding:22px 24px 24px}
+  .form-stack {gap:16px}
+  .form-stack label,.form-stack .dateField>span {color:var(--muted);font-size:13px;font-weight:500}
+  .form-stack>p {margin:0;line-height:1.8}
+  .form-stack :is(input,textarea,select) {font-size:14px}
+  .form-stack textarea {resize:vertical;min-height:92px}
+  .form-stack .modal-actions {margin-top:4px;padding:0;gap:8px}
+  .modal-actions button {min-width:76px}
+  .modal-actions .delete-confirm {background:#bf3434;color:white}
+  .modal-actions .delete-confirm:hover:not(:disabled) {background:#a42c2c;color:white}
+  :is(.modal-actions,.desk-window>.toolbar) button:not(.delete-confirm,.primary) {border:1px solid var(--line)}
+  .receipt {padding:16px}
+  .receipt h3 {font-size:16px}
+  .receipt>div {color:var(--dfkey);border-color:var(--line)}
+  .receipt details p {border-color:var(--line)}
+  .receipt small {line-height:1.6}
+  .return-list {margin:0}
+}
+#root .studio dialog:has(> .desk-window) {
+  width:min(560px,90vw);
+  .desk-window h3 {font-size:18px;margin:0 0 5px;font-weight:600}
+  .desk-window p {font-size:13px;margin:0;line-height:1.65}
+  .desk-window>.toolbar {gap:8px;padding:0;margin-top:20px}
+  .desk-window .deadline {
+    display:grid;
+    grid-template-columns:164px minmax(0,1fr);
+    align-items:center;gap:14px 22px;margin:20px 0 0;
+    background:var(--side);border:0;padding:20px 18px;
+    position:relative;
+  }
+  .deadline>div:first-child {display:flex;gap:12px;align-items:center}
+  .deadline>div:not(.work-ring) {grid-column:2}
+  .deadline>.window-dates {grid-row:2}
+  .deadline>div:nth-child(2) {grid-row:3}
+  .deadline>.work-ring {grid-column:1;grid-row:1/4;justify-self:center}
+  .deadline .muted {font-size:13px}
+  .deadline strong {font-size:15px;font-weight:500}
+  .deadline>button {position:absolute;inset:15px 14px auto auto;grid-column:auto;margin:0;min-height:28px;padding:4px 9px;font-size:13px}
+}
+#root .studio .work-ring {
+  width:136px;aspect-ratio:1;display:grid;place-items:center;flex:none;
+  color:var(--dfkey);
+  &[data-state="即将截止"] {color:var(--warn)}
+  &[data-state="已截止"],&[data-state="未开始"] {color:var(--muted)}
+  svg,.work-days {grid-area:1/1}
+  svg {display:block;width:100%;height:100%}
+  .work-days {display:grid;justify-items:center;gap:3px;font-size:12px}
+  .work-days strong {font:600 26px/1.15 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .work-days small {display:inline;font:400 13px/1.25 "Segoe UI",sans-serif;margin:0}
+  .work-days span {color:var(--muted)}
+  .work-days em {font-style:normal}
+}
+#root .studio .project-desk .shelf:not(.volumes) {
+  grid-template-columns:minmax(285px,1fr) minmax(445px,1.42fr);gap:24px;
+  .index-rail {gap:3px;margin:0;padding:0 8px 0 0;max-height:calc(100dvh - 290px);min-height:260px;align-content:start}
+  .index-rail .rail-control {justify-content:space-between;position:sticky;top:0;background:var(--paper);z-index:1}
+  .index-rail>button {grid-template-columns:20px 1fr auto;gap:12px;padding:12px 14px;min-height:66px}
+  .index-rail>button>.ico {color:var(--dfkey)}
+  .index-rail>button>span {font-size:14px}
+  .index-rail>button small {margin-top:3px;font-size:12px}
+  .index-rail>button em {font-size:12px;color:var(--good)}
+  .index-rail>button em[data-state="即将截止"] {color:var(--warn)}
+  .index-rail>button em:is([data-state="未开始"],[data-state="已截止"]) {color:var(--muted)}
+  .open-folio {padding:26px}
+  .open-folio h2 {font-size:21px}
+  .folio-head {overflow-wrap:anywhere;gap:12px}
+  .folio-core {gap:26px;margin:28px 0}
+  .date-rail {border-color:var(--line)}
+  .date-rail small:before {background:var(--dfkey)}
+  .date-rail time+small {margin-top:20px}
+  .folio-footer button {min-height:36px}
+  .folio-footer button[aria-label] {font-size:22px;border:1px solid var(--line)}
+}
+#root .studio dialog:has(> .desk-upload) {
+  .slot {display:grid;grid-template-columns:1fr;justify-items:center;gap:13px;padding:30px 16px;border-color:var(--dfkey);text-align:center}
+  .slot .toolbar {background:none}
+  .slot h2 {font-size:16px;margin:0 0 4px}
+  .slot.dragging {box-shadow:none;background:var(--wash)}
+  .slot-figure {height:57px;width:101px}
+  .slot-figure:before {background:var(--dfkey);box-shadow:none;inset:auto 6px 3px;height:2px;border-radius:3px}
+  .slot-figure>div {background:none;inset:0 6px 6px}
+  .slot-figure :is(b,i,em) {border-radius:5px;box-shadow:none;inset:2px 24px -3px}
+  .slot-figure b {background:#8eb7fa;transform:rotate(18deg)}
+  .slot-figure i {background:#5188ec;transform:rotate(-18deg)}
+  .slot-figure em {color:#2459d8;background:#fff;font:500 24px/1 "Segoe UI",sans-serif}
+  .upload-settings {padding:12px 16px}
+  .upload-settings summary {font-size:14px;cursor:pointer;color:var(--ink)}
+  .upload-settings label {display:flex;align-items:center;gap:8px;font-size:13px}
+  .upload-settings .toolbar {gap:24px;padding:0;margin:16px 0 12px}
+  .upload-settings input {width:78px}
+  .upload-settings small {font-size:12px;line-height:1.7}
+}
+
+#root .studio .dateField>button {
+  justify-content:flex-start;
+  gap:8px;min-width:0;height:38px;padding:0 10px;
+  background:var(--paper);border:1px solid var(--line);font-size:13px;font-weight:400;
+  &[data-empty="true"],svg {color:var(--muted)}
+  svg {flex:none}
+  &:hover {border-color:var(--dfkey);color:var(--dfkey);background:var(--paper)}
+}
+#root .studio .dateField dialog.calendarBox {
+  margin:auto;inset:0;padding:18px 20px 20px;
+  width:364px;max-height:calc(100dvh - 40px);border-radius:12px;
+  background:var(--paper);box-shadow:0 16px 70px #051b3333;
+  header {display:flex;align-items:center;justify-content:space-between}
+  header strong {font-size:15px;font-weight:600}
+  :is(select,button) {min-height:32px;font-size:14px;font-weight:400;line-height:1.4;padding:4px 9px}
+  button {gap:5px;border:1px solid transparent}
+  header button,.calMonth button {width:32px;padding:0;color:var(--muted)}
+  .calMonth button:first-child svg {transform:rotate(180deg)}
+  .calControls {display:flex;align-items:center;flex-wrap:nowrap;margin:14px 0;gap:10px}
+  .calControls select {cursor:pointer;background-color:var(--side);border-color:transparent}
+  .dayGrid {border-color:var(--line);gap:4px;padding:10px 0;grid-auto-rows:34px}
+  .dayGrid small {margin:0;font-size:13px;align-self:center}
+  .dayGrid button {padding:0;border-radius:7px}
+  .dayGrid button[aria-current="date"] {color:var(--dfkey);border-color:var(--dfkey)}
+  .dayGrid button:is([aria-pressed=true],[aria-pressed=true]:hover) {background:var(--dfkey);color:var(--on);box-shadow:none}
+  .calTime,.calActions {justify-content:flex-end}
+  .calTime button,.clearDate {margin-right:auto;color:var(--dfkey);padding-inline:4px}
+  .calTime .ico {width:16px;height:16px}
+  .calActions {margin:0;border-top:1px solid var(--line);padding-top:14px}
+  .calActions .primary {padding-inline:18px}
+  p[role=alert] {color:var(--bad);font-size:13px}
+}
+#root .studio .work[data-page=audit] {
+  padding:32px clamp(36px,5vw,88px) 65px;gap:0;
+  .page-head {margin:0 0 24px;padding:0}
+  h1 {font:600 clamp(22px,2.1vw,30px)/1.35 var(--head);letter-spacing:-.025em}
+  .audit-log {padding:0;margin:0}
+  .audit-filter {
+    display:grid;
+    grid-template-columns:minmax(158px,1.65fr) minmax(122px,1fr) minmax(136px,1fr) repeat(2,minmax(220px,1.28fr)) auto;
+    align-items:end;gap:13px;padding:18px 20px 20px;background:var(--side);
+    border-radius:9px;
+  }
+  .audit-filter :is(label,.dateField) {display:grid;gap:7px;min-width:0;max-width:none;font-size:13px;font-weight:400;color:var(--muted)}
+  .audit-filter label :is(input,select) {min-width:0;min-height:38px;font-size:13px}
+  .audit-filter input::placeholder {color:var(--muted)}
+  .audit-filter label select {text-overflow:ellipsis;cursor:pointer}
+  .audit-filter>div:last-child {display:flex;gap:6px}
+  .audit-filter>div:last-child button {height:38px;gap:6px;padding:0 12px}
+  .audit-filter>div:last-child button[type=reset] {border:1px solid var(--line);background:var(--paper)}
+  .audit-filter>div:last-child svg {width:16px}
+  .inline-error {padding:10px 2px;margin:0}
+  .audit-bar {display:flex;align-items:center;gap:10px;margin:24px 0 13px}
+  .audit-bar>span,.paginate {color:var(--muted);font-size:13px}
+  .audit-bar h2 {font-size:17px;font-weight:600}
+  .audit-bar>div {display:flex;gap:4px;margin-left:auto}
+  .audit-bar button {color:var(--muted);gap:6px;padding:5px 10px;font-size:13px}
+  .audit-bar button[aria-pressed=true] {color:var(--dfkey);background:var(--keybg)}
+  .audit-bar .ico {width:16px;height:16px}
+  .audit-trail {margin:0 0 0 9px;border-left:1px solid var(--line);padding-left:20px}
+  .audit-trail details {border:0;border-radius:0;border-bottom:1px solid var(--line);padding:0}
+  .audit-trail summary {
+    min-height:54px;position:relative;padding:12px 16px;align-items:center;gap:18px;
+    display:grid;grid-template-columns:202px minmax(140px,1fr) minmax(300px,3fr) 45px 12px;
+    border-radius:6px;list-style:none
+  }
+  .audit-trail summary:before {left:-25px;background:var(--dfkey);width:9px;height:9px;box-shadow:0 0 0 4px var(--paper)}
+  .audit-trail summary:after {
+    content:"";width:6px;height:6px;transform:rotate(45deg);
+    border:solid var(--muted);border-width:0 1.5px 1.5px 0
+  }
+  .audit-trail details[open] summary:after {transform:rotate(225deg)}
+  .audit-trail details[open] summary,.audit-trail summary:hover {background:var(--hover)}
+  .audit-trail summary b {font-weight:600}
+  .audit-trail summary time {font:13px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+  .audit-trail details>div {padding:6px 16px;font-size:13px;color:var(--ink);line-height:1.7;overflow-wrap:anywhere}
+  .audit-trail details>div p {margin:7px 0}
+  [data-result] {color:var(--bad);font-size:13px}
+  [data-result=SUCCESS] {color:var(--good)}
+  .audit-trail summary:has(em:not([data-result=SUCCESS])):before {background:var(--bad)}
+  :is(td,th) {padding:12px}
+  td code {font-size:13px;color:var(--muted)}
+  td:is(:first-child,:nth-child(5),:nth-child(6)) {white-space:nowrap}
+  .paginate {border:0;padding:16px 0}
+  .paginate button {border-color:var(--line);font-size:13px}
+}
+@media(max-width:1260px) {
+  #root .studio .work[data-page=audit] .audit-filter {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #root .studio .toast {animation:df-notice-in .16s ease-out}
+  #root .studio .audit-trail summary {transition:background .15s}
+  #root .studio .audit-trail summary:after {transition:transform .15s}
+  #root .studio .work-ring circle {transition:stroke-dasharray .3s ease-out}
+  @keyframes df-notice-in {from{opacity:0;transform:translateY(6px)}}
+}

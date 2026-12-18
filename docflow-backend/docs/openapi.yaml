@@ -1,0 +1,2545 @@
+# 底稿智传共同联调版 rc.6
+# 时间采用带时区的 RFC 3339。大小与 Range 偏移按字节计，片号从 0 开始。
+# 核验顺序：阶段延窗 → 指定文件打回 → 显式预览与下载 → 合并发布时关窗 → 旧 ETag 停写。
+# x-verification-status: pending-backend 表示等待正式后端在对应业务场景提供真实响应。
+openapi: 3.0.3
+info:
+  title: 底稿智传接口
+  version: 1.0.0-rc.6
+  description: >-
+    前后端共同联调契约。浏览器采用同源会话，所有路径基于 /api/v1。时间采用带偏移的 RFC 3339，工作日日历使用 Asia/Shanghai。文件大小及区间按字节计。x-requires-feature
+    标记原题选做且本次纳入交付的能力。错误正文包含 code、message 和 requestId，前端按 code 分支。Nginx 生成的 413、502–504 可能返回 HTML 或空响应。
+servers:
+  - url: /api/v1
+    description: 同源部署
+  - url: 'http://localhost:8088/api/v1'
+    description: 本机 Nginx 联调
+tags:
+  - name: 会话
+  - name: 项目
+  - name: 上传
+  - name: 文件
+  - name: 下载与预览
+  - name: 审计
+security:
+  - session: []
+paths:
+  /auth/login:
+    post:
+      tags:
+        - 会话
+      summary: 登录并返回当前用户
+      description: 校验同源 Origin。成功后轮换会话，响应设置 HttpOnly、SameSite=Lax 的会话 Cookie，HTTPS 入口使用 Secure。前端从 X-CSRF-Token 读取写操作令牌。
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+            examples:
+              external:
+                summary: 前端 mock 登录请求
+                value:
+                  username: demo-reviewer-a
+                  password: demo-only
+      responses:
+        '200':
+          description: 成功
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+            X-CSRF-Token:
+              schema:
+                type: string
+              example: csrf-example
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              examples:
+                external:
+                  summary: 外部机构用户
+                  value:
+                    id: user-demo-a
+                    username: demo-reviewer-a
+                    displayName: 联调用户 A
+                    role: EXTERNAL
+                    organizationId: org-demo-a
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/me:
+    get:
+      tags:
+        - 会话
+      summary: 查询当前会话
+      description: 浏览器刷新时用该接口恢复用户信息和 CSRF 令牌。
+      operationId: me
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-CSRF-Token:
+              schema:
+                type: string
+              example: csrf-example
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              examples:
+                external:
+                  summary: 外部机构用户
+                  value:
+                    id: user-demo-a
+                    username: demo-reviewer-a
+                    displayName: 联调用户 A
+                    role: EXTERNAL
+                    organizationId: org-demo-a
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/logout:
+    post:
+      tags:
+        - 会话
+      summary: 退出当前会话
+      description: 注销服务端会话并清除 Cookie。使用原账号重新登录后可查询仍有效的原上传任务。
+      operationId: logout
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: 成功
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+  /projects:
+    post:
+      tags:
+        - 项目
+      summary: 创建项目
+      description: 选做 P5。创建后进入受理阶段。
+      operationId: createProject
+      x-requires-feature: P5
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+    get:
+      tags:
+        - 项目
+      summary: 列出当前用户可见的项目
+      description: 外部账号只返回本机构项目，内部账号返回全部项目。按项目编号排序。
+      operationId: projects
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+              examples:
+                external:
+                  summary: 外部机构仅看到所属项目
+                  value:
+                    - id: project-demo-a1
+                      code: DEMO-A1
+                      name: 联调项目 A1
+                      issuer: 示例发行人
+                      organizationId: org-demo-a
+                      phase: ACCEPTANCE
+                      opensAt: '2026-12-01T09:00:00+08:00'
+                      closesAt: '2026-12-30T00:00:00+08:00'
+                      effectiveClosesAt: '2026-12-30T00:00:00+08:00'
+                      canUpload: true
+                      serverNow: '2026-12-10T10:00:00+08:00'
+                      remainingWorkdays: 13
+                      calendarVersion: 2026-demo
+                      version: 1
+                    - id: project-demo-a2
+                      code: DEMO-A2
+                      name: 联调项目 A2
+                      issuer: 示例发行人
+                      organizationId: org-demo-a
+                      phase: ACCEPTANCE
+                      opensAt: '2026-12-01T09:00:00+08:00'
+                      closesAt: '2026-12-30T00:00:00+08:00'
+                      effectiveClosesAt: '2026-12-30T00:00:00+08:00'
+                      canUpload: true
+                      serverNow: '2026-12-10T10:00:00+08:00'
+                      remainingWorkdays: 13
+                      calendarVersion: 2026-demo
+                      version: 1
+                empty:
+                  summary: 无可见项目
+                  value: []
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+  '/projects/{projectId}':
+    patch:
+      tags:
+        - 项目
+      summary: 编辑项目
+      description: 选做 P5。提交当前 version。允许编辑名称和发行人。
+      operationId: editProject
+      x-requires-feature: P5
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectEdit'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+    get:
+      tags:
+        - 项目
+      summary: 查询项目详情
+      description: 返回阶段、服务端时间和上传窗口，跨机构项目返回 404。
+      operationId: project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+  '/projects/{projectId}/phase':
+    post:
+      tags:
+        - 项目
+      summary: 推进至注册阶段
+      description: 选做 P5。提交批文时间和当前 version，先关闭旧阶段并固化待处理候选。
+      operationId: advancePhase
+      x-requires-feature: P5
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhaseInput'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  /projects/files/lookup:
+    get:
+      operationId: lookupVisibleFiles
+      tags: [文件]
+      summary: 按文件 ID 批量读取当前可见的底稿，用于跨项目星标
+      description: 只读。星标 ID 由当前浏览器按账号保存。请求使用重复的 id 参数，每批最多 50 个。仅返回账号可见、未归档且未删除的文件，越权和失效 ID 均略过。结果按更新时间倒序，服务端不保存星标。
+      parameters:
+        - name: id
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 50
+            items: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: 当前可见的文件列表，可能为空
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/File'}
+          headers:
+            X-Request-Id: {$ref: '#/components/headers/RequestId'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        'default': {$ref: '#/components/responses/Error'}
+  '/projects/{projectId}/files':
+    get:
+      tags:
+        - 文件
+      summary: 列出项目文件
+      description: 只返回可见、未归档且未软删的 SAVED、SUBMITTED 文件记录。上传中状态由任务接口提供。
+      operationId: files
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/File'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+  '/projects/{projectId}/upload-window':
+    post:
+      tags:
+        - 上传
+      summary: 延长当前阶段上传窗口
+      description: 审核员对项目当前阶段延窗。until 为未来的有效截止时刻，reason 记录到审计日志。可新增、续传及操作普通草稿。已提交文件继续锁定，修改前另行调用 returnFiles。
+      operationId: grant
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Grant'
+            examples:
+              upload:
+                summary: 延长项目当前阶段的窗口
+                value:
+                  until: '2026-12-31T00:00:00+08:00'
+                  reason: 补充底稿
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  /uploads/init:
+    post:
+      tags:
+        - 上传
+      summary: 创建或查找可恢复的上传任务
+      description: 匹配同一用户、项目、阶段、摘要、大小、分片参数和替换目标的活动任务。默认片长 8 MiB，并发为 1–100 整数，默认 3。同路径不同内容保留多版，已提交组禁止新增，可在合并发布时以 FAILED / STATE_CONFLICT 拒绝。同项目同阶段命中有效文件 SHA-256 时返回 COMPLETED、duplicate=true 和原 file，已提交件仍锁定。替换撞到另一有效文件返回 409。每次继续前以服务端 uploadedChunks 为准。
+      operationId: init
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Init'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UploadForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  '/uploads/{uploadId}':
+    get:
+      tags:
+        - 上传
+      summary: 查询上传任务和已确认片号
+      description: 关窗后仍可查询。未过期的待传任务在关窗时返回 UPLOADING 和 errorCode=UPLOAD_WINDOW_CLOSED，保留 uploadedChunks。当前阶段重新放权后清除该错误码，沿用原 uploadId 补片。任务过期返回 410。
+      operationId: task
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              examples:
+                resume:
+                  summary: 查询断点
+                  value:
+                    uploadId: upload-demo-001
+                    status: UPLOADING
+                    chunkSize: 8388608
+                    totalChunks: 4
+                    uploadedChunks:
+                      - 0
+                      - 2
+                    expiresAt: '2026-12-17T09:00:00+08:00'
+                windowClosed:
+                  summary: 发布前关窗，全片已收，同阶段放权后可直接 complete
+                  value:
+                    uploadId: upload-demo-001
+                    status: UPLOADING
+                    chunkSize: 8388608
+                    totalChunks: 4
+                    uploadedChunks:
+                      - 0
+                      - 1
+                      - 2
+                      - 3
+                    expiresAt: '2026-12-17T09:00:00+08:00'
+                    errorCode: UPLOAD_WINDOW_CLOSED
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/UploadExpired'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+        - 上传
+      summary: 取消上传任务
+      description: 接受取消时返回 204，合并进行中返回 409。
+      operationId: cancel
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: 成功
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/UploadConflict'
+        '410':
+          $ref: '#/components/responses/UploadExpired'
+        default:
+          $ref: '#/components/responses/Error'
+  '/uploads/{uploadId}/chunks/{index}':
+    put:
+      tags:
+        - 上传
+      summary: 提交单个零基分片
+      description: 原始请求体为当前分片字节。按实际长度和 X-Chunk-SHA256 确认。相同片号与内容可重复提交，已确认片号与不同内容冲突。后端在收片前及持久化确认时均复核授权与截止时间。截止后拒绝 PUT（403 UPLOAD_WINDOW_CLOSED），不增加已确认片号。
+      operationId: chunk
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: index
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+          description: 零基片号，最大值为 totalChunks 减 1。
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-Chunk-SHA256
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{64}$'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: 成功
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UploadForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/UploadConflict'
+        '410':
+          $ref: '#/components/responses/UploadExpired'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '422':
+          $ref: '#/components/responses/InvalidChunk'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+  '/uploads/{uploadId}/complete':
+    post:
+      tags:
+        - 上传
+      summary: 结束收片并请求后台合并
+      description: 首次受理或正在合并返回 202，已完成返回 200。截止后新发起合并返回 403 UPLOAD_WINDOW_CLOSED。已受理但发布时关窗则回到 UPLOADING，查询携带 UPLOAD_WINDOW_CLOSED。不得发布半成品。同阶段放权后在原任务有效期内查缺补片，再次 complete。
+      operationId: complete
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '202':
+          description: 已受理合并
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UploadForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/UploadConflict'
+        '410':
+          $ref: '#/components/responses/UploadExpired'
+        default:
+          $ref: '#/components/responses/Error'
+  '/files/{fileId}':
+    delete:
+      tags:
+        - 文件
+      summary: 删除未提交文件
+      description: 校验带引号的元数据版本 If-Match，例如版本 3 应带双引号。已提交文件受锁定规则保护。
+      operationId: remove
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: 成功
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UploadForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        default:
+          $ref: '#/components/responses/Error'
+  '/projects/{projectId}/return-files':
+    post:
+      tags:
+        - 文件
+      summary: 审核员打回当前阶段已提交底稿
+      description: |
+        仅 INTERNAL。服务端事务内复核阶段、窗口、版本和状态。每批 1–100 份，不得重复 fileId。
+        原提交转历史，保留内容、摘要与提交时间。逐文件写 RETURN 日志，任一失败整批回滚。
+        同键同请求重放首次结果。403 角色或窗口，404 文件或项目不存在，409 跨阶段、跨项目、
+        已打回、状态或幂等冲突，412 版本不符，422 参数错误。删除新草稿不恢复旧件。
+      operationId: returnFiles
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnFiles'
+            examples:
+              oneFile:
+                summary: 打回单份底稿
+                value:
+                  phase: ACCEPTANCE
+                  reason: 请更正第 3 页金额
+                  files:
+                    - fileId: file-demo-001
+                      version: 3
+      responses:
+        '200':
+          description: 按请求顺序返回新 SAVED 草稿，包含打回来源、时间、操作人、原因及 supersedesFileId，版本 1，无 submittedAt。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/File'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UploadForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  '/projects/{projectId}/submit':
+    post:
+      tags:
+        - 文件
+      summary: 整批复验并提交文件
+      description: 清单需非空，单批 1–100 项，每个 logicalFileId 只允许一版，重复逻辑底稿返回 409 STATE_CONFLICT。其他草稿归档。全部版本和完整性校验通过后一次提交。任一项失败时整批保持原状，能定位文件的错误通过 details 返回。
+      operationId: submit
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Submission'
+            examples:
+              oneFile:
+                summary: 一次提交一个文件
+                value:
+                  files:
+                    - fileId: file-demo-001
+                      version: 3
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/File'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/SubmitInvalid'
+        default:
+          $ref: '#/components/responses/Error'
+  /downloads:
+    post:
+      tags:
+        - 下载与预览
+      summary: 创建下载会话
+      description: 请求带目标文件 ID 和版本。单文件会话返回 READY。ZIP 选做启用后方可多选，多选进入 BUILDING。下载会话绑定用户及不可变内容版本。
+      operationId: startDownload
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Selection'
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Download'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  '/downloads/{downloadId}':
+    get:
+      tags:
+        - 下载与预览
+      summary: 查询下载会话状态
+      description: 仅创建者可查询。会话过期返回 410。
+      operationId: downloadStatus
+      parameters:
+        - name: downloadId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Download'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/DownloadExpired'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  '/downloads/{downloadId}/archive':
+    get:
+      tags:
+        - 下载与预览
+      summary: 获取生成的 ZIP
+      description: 选做 D6。需要有效且已就绪的压缩包会话。
+      operationId: archive
+      x-requires-feature: D6
+      parameters:
+        - name: downloadId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/DownloadExpired'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  '/files/{fileId}/content':
+    head:
+      tags:
+        - 下载与预览
+      summary: 查询完整文件的传输元数据
+      description: >-
+        HEAD 与 GET 共用文件级鉴权。EXTERNAL 仅可查询本机构项目中未删除、未归档的 PDF、PNG、JPEG 预览元数据。
+        仅 INTERNAL 可使用 download 模式。提供 downloadId 时校验会话与文件版本绑定，preview 不得携带 downloadId。
+        返回完整文件长度、强 ETag 和整文件 SHA-256。HEAD 不计作一次下载。兼容无参数预览元数据查询。
+      operationId: metadata
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: mode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - download
+              - preview
+          description: 新客户端显式指定模式。兼容旧请求时，有 downloadId 推断为 download，否则按 preview 处理。
+        - name: downloadId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: mode=download 的 GET 必传，绑定当前用户和目标版本。mode=preview 时省略。
+      responses:
+        '200':
+          description: 成功
+          headers:
+            ETag:
+              schema:
+                type: string
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+            X-File-SHA256:
+              schema:
+                type: string
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          description: 会话缺失或失效。HEAD 不返回正文。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '403':
+          description: 权限或请求安全校验未通过。HEAD 不返回正文。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '404':
+          description: 资源不存在或当前机构不可访问。HEAD 不返回正文。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        default:
+          description: 应用错误。HEAD 不返回正文。
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+    get:
+      tags:
+        - 下载与预览
+      summary: 预览文件或下载文件字节
+      description: >-
+        mode=preview 省略 downloadId，以 inline 返回 PDF、PNG 或 JPEG，支持单区间读取。
+        EXTERNAL 可预览本机构项目中未删除、未归档的已保存和已提交文件，跨机构或访问已归档版本返回 404。
+        已归档打回原件仅允许 INTERNAL 预览，历史草稿不可读取。预览会向浏览器发送原始字节。
+        mode=download 仅允许 INTERNAL，GET 必须带同一用户及内容版本对应的 downloadId，续传沿用该 ID。下载使用
+        attachment。使用 Range 与 If-Range 续传时，旧 If-Range 返回完整 200，客户端立即停止追加，提示用户重新下载。206 返回实际字节区间，416 返回总长。
+      operationId: content
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Range
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: If-Range
+          in: header
+          required: false
+          schema:
+            type: string
+        - name: mode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - download
+              - preview
+          description: 新客户端显式指定模式。兼容旧请求时，有 downloadId 推断为 download，否则按 preview 处理。
+        - name: downloadId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: mode=download 的 GET 必传，绑定当前用户和目标版本。mode=preview 时省略。
+      responses:
+        '200':
+          description: 成功
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: 绑定不可变内容字节的强 ETag。
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+            X-File-SHA256:
+              schema:
+                type: string
+              description: 完整文件摘要，包括 206 响应。
+            Content-Disposition:
+              schema:
+                type: string
+              description: 预览为 inline，下载为 attachment。
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+              x-requires-feature: IMAGE_PREVIEW
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+              x-requires-feature: IMAGE_PREVIEW
+        '206':
+          description: 成功
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: 绑定不可变内容字节的强 ETag。
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+            X-File-SHA256:
+              schema:
+                type: string
+              description: 完整文件摘要，包括 206 响应。
+            Content-Range:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+              description: 预览为 inline，下载为 attachment。
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+              x-requires-feature: IMAGE_PREVIEW
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+              x-requires-feature: IMAGE_PREVIEW
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/DownloadExpired'
+        '416':
+          description: 字节区间不可满足
+          headers:
+            Content-Range:
+              schema:
+                type: string
+              description: 格式为 bytes */总长度。
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+  '/projects/{projectId}/approve-files':
+    post:
+      operationId: approveFiles
+      tags: [文件]
+      summary: 仅审核员，按传入顺序整批通过待核查或待复核的当前提交件。截止后仍允许，旧版本返回 412。
+      parameters:
+        - {name: projectId, in: path, required: true, schema: {type: string}}
+        - {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  uniqueItems: true
+                  items: {$ref: '#/components/schemas/FileVersion'}
+                comment: {type: string, maxLength: 200, description: 可选通过意见}
+      responses:
+        '200':
+          description: 操作成功
+          headers:
+            X-Request-Id: {$ref: '#/components/headers/RequestId'}
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/File'}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        'default':
+          $ref: '#/components/responses/Error'
+  '/files/{fileId}/auto-submit-selection':
+    put:
+      operationId: chooseAutoSubmit
+      tags: [文件]
+      summary: 保荐机构在当前开放窗口固定未封存草稿。后续新增版本不改变选择，成功后刷新全组。
+      parameters:
+        - {name: fileId, in: path, required: true, schema: {type: string}}
+        - {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: {type: integer, minimum: 1, description: 目标草稿的并发版本}
+      responses:
+        '200':
+          description: 操作成功
+          headers:
+            X-Request-Id: {$ref: '#/components/headers/RequestId'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/File'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        'default':
+          $ref: '#/components/responses/Error'
+  '/files/{fileId}/revisions':
+    get:
+      operationId: listRevisions
+      tags: [文件]
+      summary: 业务版本倒序。机构限本机构未删除版本，审核员仅提交件。以当前 returnOfFileId 精确定位上次打回原件。
+      parameters:
+        - {name: fileId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 操作成功
+          headers:
+            X-Request-Id: {$ref: '#/components/headers/RequestId'}
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/File'}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        'default':
+          $ref: '#/components/responses/Error'
+  '/files/{fileId}/annotations':
+    parameters:
+      - {name: fileId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: listAnnotations
+      tags: [文件]
+      summary: 按逻辑底稿列出批注，最新批注在前，回复按时间正序。
+      description: 审核员可见所有已提交版本。保荐机构仅可见本机构已打回版本上的批注与回复。
+      responses:
+        '200':
+          description: 批注列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Annotation'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        'default': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: editAnnotation
+      tags: [文件]
+      summary: 新增批注、回复、处理或重新打开。
+      description: 审核员可对当前已提交版本新增批注，也可回复、处理或重新打开历史批注。保荐机构仅可回复本机构已打回版本上的未处理批注。操作已有批注时 fileId 须为批注所属版本，parentId 为批注 ID。
+      parameters:
+        - {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [page, text]
+                  properties:
+                    page: {type: integer, minimum: 1}
+                    text: {type: string, minLength: 1, maxLength: 1000}
+                    quote: {type: string, maxLength: 500}
+                    x: {type: number, minimum: 0, maximum: 1, description: 相对页宽，和 y 同时提供或同时省略。}
+                    y: {type: number, minimum: 0, maximum: 1, description: 相对页高，自上向下。}
+                - type: object
+                  additionalProperties: false
+                  required: [parentId, text]
+                  properties:
+                    parentId: {type: string, format: uuid}
+                    text: {type: string, minLength: 1, maxLength: 1000}
+                - type: object
+                  additionalProperties: false
+                  required: [parentId, resolved]
+                  properties:
+                    parentId: {type: string, format: uuid}
+                    resolved: {type: boolean}
+      responses:
+        '200':
+          description: 更新后的完整批注及回复
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Annotation'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        'default': {$ref: '#/components/responses/Error'}
+  '/files/{fileId}/review-history':
+    get:
+      operationId: reviewHistory
+      tags: [文件]
+      summary: 仅审核员，返回该逻辑底稿的通过及打回事件，新到旧。
+      parameters:
+        - {name: fileId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 操作成功
+          headers:
+            X-Request-Id: {$ref: '#/components/headers/RequestId'}
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [fileId, action, userId, time, reason]
+                  properties:
+                    fileId: {type: string, description: 本次处理的提交件 ID}
+                    action: {type: string, enum: [CHECK_PASS, RECHECK_PASS, RETURN], description: 核查通过、复核通过或打回}
+                    userId: {type: string, description: 审核员 ID}
+                    time: {type: string, format: date-time, description: 操作时刻}
+                    reason: {type: string, description: 通过意见或打回原因}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        'default':
+          $ref: '#/components/responses/Error'
+  '/files/{fileId}/verify':
+    post:
+      operationId: verifySubmittedFile
+      tags: [文件]
+      summary: 仅审核员，对当前提交件重算 SHA-256。失败返回 422 HASH_MISMATCH，不改变审核结论。
+      parameters:
+        - {name: fileId, in: path, required: true, schema: {type: string}}
+        - {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 操作成功
+          headers:
+            X-Request-Id: {$ref: '#/components/headers/RequestId'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fileId, sha256, verifiedAt]
+                properties:
+                  fileId: {type: string, description: 已提交文件 ID}
+                  sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 完整性复验摘要}
+                  verifiedAt: {type: string, format: date-time, description: 复验完成时刻}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/VersionMismatch'
+        '422':
+          $ref: '#/components/responses/SubmitInvalid'
+        'default':
+          $ref: '#/components/responses/Error'
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: 保荐机构查询所属项目的延期、打回和审核通过提醒，按时间倒序
+      description: 从成功的 GRANT、RETURN、CHECK_PASS、RECHECK_PASS 事件生成，不包含其他机构或内部日志。客户端按账号与事件 ID 在本浏览器记已读。
+      responses:
+        '200':
+          description: 本机构事件列表
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, time, projectId, action, reason]
+                  properties:
+                    id: {type: string, description: 稳定事件 ID}
+                    time: {type: string, format: date-time, description: 发生时刻}
+                    projectId: {type: string, description: 受影响项目}
+                    action: {type: string, enum: [GRANT, RETURN, CHECK_PASS, RECHECK_PASS], description: 延期、打回、核查或复核通过}
+                    reason: {type: string, description: 审核员填写的原因}
+                    name: {type: string, description: 打回原文件名}
+                    effectiveClosesAt: {type: string, format: date-time, description: 该次延期后的截止时刻}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /transfer-events:
+    post:
+      operationId: recordTransferEvent
+      summary: 记录客户端任务操作，同键同体重放不重复写日志
+      description: EXTERNAL 上报 UPLOAD_* 和 FILE_CONFLICT，INTERNAL 上报 DOWNLOAD_*。服务端校验项目可见性，从会话取得用户、角色和请求来源，标记 CLIENT。此接口不改变业务状态。FILE_DUPLICATE 由服务端记录。
+      parameters:
+        - {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, taskId, action, name, bytes]
+              properties:
+                projectId: {type: string, description: 所属项目}
+                taskId: {type: string, maxLength: 128, description: 本地任务 ID}
+                name: {type: string, maxLength: 255, description: 文件显示名，不上传本机绝对路径}
+                bytes: {type: integer, format: int64, minimum: 0, description: 已确认或写入字节}
+                action:
+                  type: string
+                  enum: [UPLOAD_PAUSE, UPLOAD_RESUME, UPLOAD_RESELECT, UPLOAD_RETRY, UPLOAD_RESTORED, UPLOAD_FAILED, UPLOAD_LOCAL_CANCEL, FILE_CONFLICT, DOWNLOAD_PAUSE, DOWNLOAD_RESUME, DOWNLOAD_CANCEL, DOWNLOAD_FAILED, DOWNLOAD_VERIFIED]
+      responses:
+        '200':
+          description: 已登记
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties:
+                  accepted: {type: boolean, enum: [true]}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+  /audit-logs:
+    get:
+      tags:
+        - 审计
+      summary: 分页查询操作日志
+      description: 仅内部审核员可查询。时间范围为左闭右开，按 time 和 id 倒序。
+      operationId: logs
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          description: 用户 ID 前缀匹配，区分大小写
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogPage'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/InvalidArgument'
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: DOCFLOW_SESSION
+      description: 从登录响应取得 DOCFLOW_SESSION Cookie。同源请求由浏览器携带 Cookie。已登录的写操作同时发送 X-CSRF-Token，登录和会话查询响应会提供该令牌。
+  responses:
+    Error:
+      description: 应用错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+    Unauthenticated:
+      description: 会话缺失或失效
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            SESSION_EXPIRED:
+              summary: 请重新登录
+              value:
+                code: SESSION_EXPIRED
+                message: 请重新登录
+                requestId: req-demo-001
+    InvalidCredentials:
+      description: 登录凭据错误
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_CREDENTIALS:
+              summary: 用户名或密码错误
+              value:
+                code: INVALID_CREDENTIALS
+                message: 用户名或密码错误
+                requestId: req-demo-001
+    Forbidden:
+      description: 权限或请求安全校验未通过
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            ROLE_FORBIDDEN:
+              summary: 当前角色无权进行此操作
+              value:
+                code: ROLE_FORBIDDEN
+                message: 当前角色无权进行此操作
+                requestId: req-demo-001
+            CSRF_INVALID:
+              summary: 请求令牌校验失败
+              value:
+                code: CSRF_INVALID
+                message: 请求令牌校验失败
+                requestId: req-demo-001
+    UploadForbidden:
+      description: 上传窗口未开放或角色不允许
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            UPLOAD_WINDOW_CLOSED:
+              summary: 上传窗口已关闭，开放后可继续
+              value:
+                code: UPLOAD_WINDOW_CLOSED
+                message: 上传窗口已关闭，开放后可继续
+                requestId: req-demo-001
+            ROLE_FORBIDDEN:
+              summary: 当前角色或授权范围不允许该操作
+              value:
+                code: ROLE_FORBIDDEN
+                message: 当前角色或授权范围不允许该操作
+                requestId: req-demo-001
+            CSRF_INVALID:
+              summary: 请求令牌校验失败
+              value:
+                code: CSRF_INVALID
+                message: 请求令牌校验失败
+                requestId: req-demo-001
+    NotFound:
+      description: 资源不存在或当前机构不可访问
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            RESOURCE_NOT_FOUND:
+              summary: 未找到资源
+              value:
+                code: RESOURCE_NOT_FOUND
+                message: 未找到资源
+                requestId: req-demo-001
+    Conflict:
+      description: 状态或幂等键冲突
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            STATE_CONFLICT:
+              summary: 当前状态不允许该操作
+              value:
+                code: STATE_CONFLICT
+                message: 当前状态不允许该操作
+                requestId: req-demo-001
+            IDEMPOTENCY_CONFLICT:
+              summary: 该幂等键已用于不同请求
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: 该幂等键已用于不同请求
+                requestId: req-demo-001
+    UploadConflict:
+      description: 任务或分片冲突
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            CHUNK_CONFLICT:
+              summary: 该片号已确认了不同内容
+              value:
+                code: CHUNK_CONFLICT
+                message: 该片号已确认了不同内容
+                requestId: req-demo-001
+            STATE_CONFLICT:
+              summary: 任务当前状态不允许该操作
+              value:
+                code: STATE_CONFLICT
+                message: 任务当前状态不允许该操作
+                requestId: req-demo-001
+    UploadExpired:
+      description: 上传任务已过期
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            UPLOAD_EXPIRED:
+              summary: 恢复期限已过，请新建上传任务
+              value:
+                code: UPLOAD_EXPIRED
+                message: 恢复期限已过，请新建上传任务
+                requestId: req-demo-001
+    DownloadExpired:
+      description: 下载任务已过期
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            DOWNLOAD_EXPIRED:
+              summary: 下载任务已过期，请创建新的下载任务
+              value:
+                code: DOWNLOAD_EXPIRED
+                message: 下载任务已过期，请创建新的下载任务
+                requestId: req-demo-001
+    VersionMismatch:
+      description: 版本条件未满足
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            VERSION_MISMATCH:
+              summary: 文件或项目版本已变化，请刷新
+              value:
+                code: VERSION_MISMATCH
+                message: 文件或项目版本已变化，请刷新
+                requestId: req-demo-001
+    InvalidArgument:
+      description: 请求字段校验失败
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_ARGUMENT:
+              summary: 请求参数不符合约定
+              value:
+                code: INVALID_ARGUMENT
+                message: 请求参数不符合约定
+                requestId: req-demo-001
+    InvalidChunk:
+      description: 分片格式或校验和有误
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            INVALID_CHUNK:
+              summary: 分片编号或长度不合法
+              value:
+                code: INVALID_CHUNK
+                message: 分片编号或长度不合法
+                requestId: req-demo-001
+            HASH_MISMATCH:
+              summary: SHA-256 校验失败
+              value:
+                code: HASH_MISMATCH
+                message: SHA-256 校验失败
+                requestId: req-demo-001
+    RateLimited:
+      description: 请求频率超限
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            RATE_LIMITED:
+              summary: 请退避后重试
+              value:
+                code: RATE_LIMITED
+                message: 请退避后重试
+                requestId: req-demo-001
+    SubmitInvalid:
+      description: 提交复验失败，整批未生效
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            HASH_MISMATCH:
+              summary: 至少一个文件未通过复验
+              value:
+                code: HASH_MISMATCH
+                message: 至少一个文件未通过复验
+                requestId: req-demo-001
+                details:
+                  - fileId: file-demo-001
+                    code: HASH_MISMATCH
+                    message: 文件摘要与保存时不一致
+            INVALID_ARGUMENT:
+              summary: 提交清单或批次大小不合法
+              value:
+                code: INVALID_ARGUMENT
+                message: 提交清单或批次大小不合法
+                requestId: req-demo-001
+    RequestTooLarge:
+      description: 分片请求超过代理或后端限制，代理返回的正文可能为 HTML 或空。
+  schemas:
+    AnnotationMessage:
+      type: object
+      required: [id, userId, role, time, text]
+      properties:
+        id: {type: string, format: uuid}
+        userId: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        time: {type: string, format: date-time}
+        text: {type: string, maxLength: 1000}
+    Annotation:
+      allOf:
+        - {$ref: '#/components/schemas/AnnotationMessage'}
+        - type: object
+          required: [fileId, revisionNo, page, resolved, replies]
+          properties:
+            fileId: {type: string}
+            revisionNo: {type: integer, minimum: 1}
+            page: {type: integer, minimum: 1}
+            quote: {type: string, maxLength: 500}
+            x: {type: number, minimum: 0, maximum: 1}
+            y: {type: number, minimum: 0, maximum: 1}
+            resolved: {type: boolean}
+            replies:
+              type: array
+              items: {$ref: '#/components/schemas/AnnotationMessage'}
+    Role:
+      type: string
+      enum:
+        - EXTERNAL
+        - INTERNAL
+    AuditRole:
+      type: string
+      enum:
+        - EXTERNAL
+        - INTERNAL
+        - SYSTEM
+    Phase:
+      type: string
+      enum:
+        - ACCEPTANCE
+        - REGISTRATION
+    FileState:
+      type: string
+      enum:
+        - SAVED
+        - SUBMITTED
+    TaskState:
+      type: string
+      enum:
+        - UPLOADING
+        - MERGING
+        - COMPLETED
+        - FAILED
+        - CANCELLED
+        - EXPIRED
+    Login:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - displayName
+        - role
+        - organizationId
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        organizationId:
+          type: string
+    ProjectInput:
+      type: object
+      required:
+        - code
+        - name
+        - issuer
+        - organizationId
+        - acceptedAt
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        issuer:
+          type: string
+        organizationId:
+          type: string
+        acceptedAt:
+          type: string
+          format: date-time
+    ProjectEdit:
+      type: object
+      required:
+        - name
+        - issuer
+        - version
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        issuer:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+    PhaseInput:
+      type: object
+      required:
+        - registrationAt
+        - version
+      properties:
+        registrationAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+    Selection:
+      type: object
+      required:
+        - files
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/FileVersion'
+          description: 基线仅允许 1 项。启用 ZIP 选做项后可传 1–100 项。
+    Download:
+      type: object
+      required:
+        - id
+        - status
+        - expiresAt
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            - READY
+            - BUILDING
+            - FAILED
+            - EXPIRED
+        expiresAt:
+          type: string
+          format: date-time
+        errorCode:
+          type: string
+    Project:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - issuer
+        - organizationId
+        - phase
+        - opensAt
+        - closesAt
+        - effectiveClosesAt
+        - canUpload
+        - canDownload
+        - serverNow
+        - remainingWorkdays
+        - calendarVersion
+        - version
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        issuer:
+          type: string
+        organizationId:
+          type: string
+        phase:
+          $ref: '#/components/schemas/Phase'
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: string
+          format: date-time
+        effectiveClosesAt:
+          type: string
+          format: date-time
+        canUpload:
+          type: boolean
+        pendingReviewCount:
+          type: integer
+          minimum: 0
+          description: 当前项目所有阶段中仍待核查或复核的已提交文件数，排除归档、删除和已通过的文件。与上传窗口状态相互独立。
+        savedFileCount:
+          type: integer
+          minimum: 0
+          description: 当前项目可见的已保存文件版本数，包含已打回的草稿，排除归档和删除。是否能操作仍取决于阶段及上传权限。
+        canDownload:
+          type: boolean
+          description: 是否具备下载权限，当前仅限内部审核员。此字段不控制本机构可见文件的在线预览。
+        serverNow:
+          type: string
+          format: date-time
+        totalWorkdays:
+          type: integer
+          minimum: 0
+          description: 当前阶段起始日次日至有效截止日前一天的工作日总数，按北京时间和项目日历计算，延窗后重算。旧服务可省略，此时客户端只显示剩余天数。
+        remainingWorkdays:
+          type: integer
+          format: int64
+        calendarVersion:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+      description: 页面使用 serverNow 与 effectiveClosesAt 判断窗口，用 remainingWorkdays 显示北京时间工作日余量。写操作仍由服务端复验当前阶段、时间与权限。
+    File:
+      type: object
+      required:
+        - id
+        - projectId
+        - name
+        - phase
+        - size
+        - contentType
+        - sha256
+        - state
+        - version
+        - updatedAt
+        - uploaderId
+        - logicalFileId
+        - revisionNo
+        - autoSubmitSelected
+      properties:
+        logicalFileId: {type: string, description: 同项目同阶段相同相对路径的底稿标识。显式替换沿用原组。}
+        revisionNo: {type: integer, minimum: 1, description: 组内业务版本号。打回和保存新版本时递增，区别于并发 version。}
+        autoSubmitSelected: {type: boolean, description: 当前到期候选。每组至多一个，已提交恒为 false。}
+        reviewStatus:
+          type: string
+          enum: [PENDING_CHECK, PENDING_RECHECK, APPROVED, RETURNED]
+          description: 草稿省略。首次提交待核查，打回再交待复核。通过统一 APPROVED，按 returnOfFileId 区分。RETURNED 仅用于历史原件。
+        reviewedBy: {type: string, description: 最近审核人的用户 ID}
+        reviewedAt: {type: string, format: date-time, description: 最近通过或打回的服务端时间}
+        reviewComment: {type: string, maxLength: 200, description: 最近通过意见或打回原因，保荐机构可见}
+        id:
+          type: string
+        projectId:
+          type: string
+        name:
+          type: string
+        phase:
+          $ref: '#/components/schemas/Phase'
+        size:
+          type: integer
+          format: int64
+        contentType:
+          type: string
+        sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        state:
+          $ref: '#/components/schemas/FileState'
+        version:
+          type: integer
+          format: int64
+        updatedAt:
+          type: string
+          format: date-time
+        uploaderId:
+          type: string
+        relativePath:
+          type: string
+          description: 启用目录上传且有目录路径时返回。
+          x-requires-feature: U8
+        returnOfFileId:
+          type: string
+          description: 本轮被打回的原提交 ID，替换草稿时沿用，再次打回时更新。
+        returnedAt:
+          type: string
+          format: date-time
+          description: 最近一次打回时刻，重新提交后仍留存。
+        returnedBy:
+          type: string
+          description: 打回审核员的用户 ID。
+        returnReason:
+          type: string
+          description: 打回原因。仅 SAVED 且有 returnOfFileId 时标记待处理。
+        supersedesFileId:
+          type: string
+          description: 被替换或打回的直接前一份文件 ID。正式后端待用对应业务事件的真实响应验证。
+          x-verification-status: pending-backend
+        submissionMethod:
+          type: string
+          enum: [MANUAL, AUTO]
+          description: 手动或自动提交。新提交必返，旧记录未知可省略，打回草稿清空。
+        bytesChanged:
+          type: boolean
+          description: 本轮打回后再提交时必返。true 表示与 returnOfFileId 的 SHA-256 不同，false 相同。不能据此推断审核结论。
+        submittedAt:
+          type: string
+          format: date-time
+          description: 提交成功时间。正式后端待用对应业务事件的真实响应验证。
+          x-verification-status: pending-backend
+      description: 同名或同路径的文件可能是独立记录。操作时引用文件 ID 和版本，打回或替换后的新记录可通过 supersedesFileId 追溯旧记录。
+    ReturnFiles:
+      type: object
+      additionalProperties: false
+      required: [phase, files, reason]
+      properties:
+        phase:
+          $ref: '#/components/schemas/Phase'
+        files:
+          type: array
+          description: 同一项目当前阶段的已提交文件及预期版本，按 fileId 去重。
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/FileVersion'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: 单行打回原因，拒绝纯空白和控制字符，保荐机构可见。
+    Submission:
+      type: object
+      required:
+        - files
+      properties:
+        files:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/FileVersion'
+          minItems: 1
+          uniqueItems: true
+    FileVersion:
+      type: object
+      required:
+        - fileId
+        - version
+      properties:
+        fileId:
+          type: string
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+    Grant:
+      type: object
+      additionalProperties: false
+      required:
+        - until
+        - reason
+      properties:
+        until:
+          type: string
+          format: date-time
+          description: 带时区的排他截止时刻，须晚于当前有效截止。
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: 审核员填写的授权原因。
+      description: 授权作用于项目当前阶段。仅审核员可操作，原因和新截止写入审计记录。延窗不打回任何文件。
+    Init:
+      type: object
+      required:
+        - projectId
+        - name
+        - size
+        - sha256
+        - chunkSize
+      properties:
+        projectId:
+          type: string
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 5368709120
+        sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        chunkSize:
+          type: integer
+          format: int64
+          minimum: 5242880
+          maximum: 10485760
+          default: 8388608
+        replace:
+          allOf:
+            - $ref: '#/components/schemas/FileVersion'
+          description: 替换当前阶段可编辑的 SAVED 草稿时填写目标文件 ID 和预期版本。
+        relativePath:
+          type: string
+          description: 启用目录上传时可填写目录内相对路径，按 / 分段。
+          x-requires-feature: U8
+      description: 每个文件独立建任务。目录上传附带 relativePath，SHA-256 对应整个文件原始字节，chunkSize 以字节计。
+    Task:
+      type: object
+      required:
+        - uploadId
+        - status
+        - chunkSize
+        - totalChunks
+        - uploadedChunks
+        - expiresAt
+      properties:
+        duplicate:
+          type: boolean
+          description: true 表示复用本项目当前阶段已有记录，不增加清单、提交数量或版本，不改变名称路径。
+        uploadId:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskState'
+        chunkSize:
+          type: integer
+          format: int64
+          minimum: 1
+        totalChunks:
+          type: integer
+          format: int64
+          minimum: 1
+        uploadedChunks:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          uniqueItems: true
+          description: 已持久确认的零基片号，升序返回。
+        expiresAt:
+          type: string
+          format: date-time
+        file:
+          $ref: '#/components/schemas/File'
+        errorCode:
+          type: string
+          description: 待传任务因关窗阻塞时为 UPLOAD_WINDOW_CLOSED。放权后清除。FAILED 时记录不可恢复的失败原因。
+    LogPage:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - pageSize
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Log'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+    Log:
+      type: object
+      required:
+        - id
+        - time
+        - actor
+        - role
+        - action
+        - result
+        - requestId
+      properties:
+        source: {type: string, enum: [CLIENT, SERVER], description: CLIENT 为客户端上报，服务端事件可省略或为 SERVER}
+        taskId: {type: string, description: 浏览器端任务标识}
+        name: {type: string, description: 上报的文件显示名}
+        bytes: {type: integer, format: int64, description: 当时已确认或已写入字节}
+        uploadId: {type: string, description: 服务端重复文件命中的上传任务 ID}
+        id:
+          type: string
+        time:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        role:
+          $ref: '#/components/schemas/AuditRole'
+        organizationId:
+          type: string
+        projectId:
+          type: string
+        fileId:
+          type: string
+        draftFileId:
+          type: string
+          description: RETURN 创建的草稿 ID，fileId 为原件 ID。
+        originalVersion:
+          type: integer
+          minimum: 1
+          description: RETURN 发生时原提交的版本号。
+        action:
+          type: string
+          description: RETURN 表示打回，GRANT 表示阶段延期。ANNOTATE、ANNOTATION_REPLY、ANNOTATION_RESOLVE、ANNOTATION_REOPEN 分别表示新增批注、回复、处理和重新打开。
+        result:
+          type: string
+        ip:
+          type: string
+        requestId:
+          type: string
+        userId:
+          type: string
+          description: 发起用户 ID，系统动作省略。正式后端待用对应业务事件的真实响应验证。
+          x-verification-status: pending-backend
+        reason:
+          type: string
+          description: 延长窗口或打回时填写的原因。正式后端待用对应业务事件的真实响应验证。
+          x-verification-status: pending-backend
+        closesAt:
+          type: string
+          format: date-time
+          description: 放权日志中的原始截止时间。正式后端待用对应业务事件的真实响应验证。
+          x-verification-status: pending-backend
+        effectiveClosesAt:
+          type: string
+          format: date-time
+          description: 放权日志中的新有效截止时间。正式后端待用对应业务事件的真实响应验证。
+          x-verification-status: pending-backend
+      description: 一次业务操作一条业务审计记录。requestId 用于关联请求；系统动作可以省略 userId。
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        requestId:
+          type: string
+        details:
+          type: array
+          description: 能定位到具体文件的批次失败原因。
+          items:
+            type: object
+            required:
+              - fileId
+              - code
+              - message
+            properties:
+              fileId:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+      description: 界面根据 code 作处理，message 用于显示；用 requestId 关联日志。批量操作遇到逐文件问题时可返回 details。
+  headers:
+    RequestId:
+      description: 服务端分配的请求追踪标识。
+      schema:
+        type: string

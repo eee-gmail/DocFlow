@@ -1,0 +1,153 @@
+/* Stable navigation in the desktop workspace. */
+#root .studio .df-library {
+  .rail {overflow:hidden;padding:26px 14px 14px;gap:3px}
+  .rail>h3,.rail>.railbtn,.rail>.foot{flex:none}
+  .rail .railbtn{width:100%;padding:0 13px;min-height:41px;gap:11px;white-space:nowrap}
+  .rail .railbtn .truncate{min-width:0}
+  .rail h3:not(:first-child){margin-top:21px}
+  .rail .desk-projects {flex:1 1 auto;min-height:52px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overflow-x:hidden}
+  .rail .desk-projects:hover {scrollbar-color:var(--muted) transparent}
+  .rail .foot {margin:10px 0 0;padding:0 10px 4px;position:static;min-width:0}
+  .rail .foot button {padding:11px 0 7px;gap:10px;color:var(--ink);justify-content:flex-start;border-radius:0;white-space:nowrap}
+  .rail .foot button:hover {background:transparent;color:var(--dfkey)}
+  .rail .foot button svg:last-child{width:15px;margin-left:auto}
+  .rail .foot small{display:block;margin:0;line-height:1.65;font-size:12px;color:var(--muted)}
+  .resume-review{margin-bottom:11px}
+  .crumb {min-height:21px;gap:7px;user-select:none;flex-wrap:wrap}
+  .crumb span{max-width:36vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crumb button {position:relative;cursor:pointer;white-space:nowrap;padding:3px;margin:-3px;border-radius:4px}
+  .crumb button:hover,.crumb button:focus-visible{background:var(--keybg);color:var(--dfkey)}
+  .review-empty {text-align:center;padding:clamp(36px,7vh,78px) 10px;color:var(--muted)}
+  .review-empty>span {display:grid;place-items:center;background:color-mix(in srgb,var(--good) 9%,transparent);color:var(--good);margin:0 auto 16px;width:44px;height:44px;border-radius:50%}
+  .review-empty>span svg{width:24px;height:24px}
+  .review-empty h3{font-weight:600;font-size:17px}
+  .review-empty p{margin:6px auto 14px;font-size:13px}
+  .tools h2{max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spread>h1 {min-width:0;overflow-wrap:anywhere}
+  .project-desk tbody td:first-child .link{padding:0;font-weight:500;color:var(--ink);font-size:15px;min-height:24px}
+  .project-desk tbody td:first-child .link:hover {background:none;color:var(--dfkey)}
+  .project-desk tbody td:first-child small {display:block;line-height:1.45;font-size:12px;margin-top:4px}
+  .project-desk tbody td:first-child {max-width:34vw}
+  .project-desk :is(td,th):not(:first-child){white-space:nowrap}
+}
+@media(max-height:805px){
+ #root .studio .df-library .rail{padding-block:14px 9px;
+  .railbtn{min-height:36px}
+  .foot{margin-top:6px}
+  .foot button{padding-block:7px 4px}
+  .resume-review{margin-bottom:5px}
+  h3:not(:first-child){margin-top:12px}
+ }
+}
+@media(max-height:620px){#root .studio .df-library .rail{overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){#root .studio *{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
+
+
+#root .studio .df-library .selection-bar {
+  position:sticky;inset:70px auto auto;transform:none;width:100%;max-width:none;
+  min-height:48px;gap:9px;padding:6px 12px;border:1px solid var(--line);border-radius:7px;
+  background:var(--keybg);box-shadow:0 2px 5px var(--sh);animation:none
+}
+#root .studio .df-library .selection-bar .plain {margin-right:auto}
+#root .studio .df-library .selection-bar button {font-size:13px;padding:4px 10px}
+#root .studio .desk-upload .upload-settings p[role=alert]{color:var(--bad);font-size:13px}
+#root .studio:has(dialog[open])>.toast{display:none}
+#root .studio .sidebar .desk-news {
+  summary {display:flex;align-items:center;gap:7px;list-style:none;padding:5px;border-radius:6px}
+  summary::-webkit-details-marker {display:none}
+  summary b{min-width:21px;background:var(--keybg);color:var(--dfkey);text-align:center;border-radius:10px;font-size:12px;padding:1px 5px}
+  summary:hover, &[open] summary{background:var(--hover);color:var(--dfkey)}
+  &>div{padding:14px 18px;overscroll-behavior:contain}
+  .news{display:block;padding:0;margin:0;border:0;max-height:none;overflow:visible;background:transparent}
+  .news>div{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;line-height:1.6}
+  .news>div:last-child{border:0;padding-bottom:0}
+  .news>div>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere}
+  .news>div>button{flex:none;background:var(--side);font-size:12px;padding:5px 9px}
+  .news>div>button:hover{color:var(--dfkey)}
+  .news small{font-size:12px}
+  .news span{color:var(--muted);font-size:13px}
+  .news button.notice-title{padding:0;min-height:28px;text-align:left;white-space:normal;font-size:14px;font-weight:600;color:var(--ink)}
+  .news button.notice-title:hover{background:none;color:var(--dfkey)}
+}
+
+
+/* Keep the route separate from the project's business attributes. */
+#root .studio .df-library{
+  .crumb{flex-wrap:nowrap;min-width:0}
+  .crumb>button,.crumb>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crumb .crumb-filter{max-width:22vw}
+  .crumb .up-level{width:28px;height:26px;display:grid;place-items:center;background:var(--side);color:var(--dfkey);flex:none;margin-right:2px}
+  .crumb .up-level svg{width:16px}
+  .crumb .up-level:hover{background:var(--keybg)}
+  .rail .railbtn>small{font-size:12px;font-variant-numeric:tabular-nums}
+  .rail-empty{display:block;padding:10px 13px}
+  .rail button[aria-current=true]{cursor:default}
+  .rail>.railbtn[aria-pressed=true]:hover{background:var(--wash)}
+  .project-context{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;margin:5px 0 -4px}
+  .project-context button,.org-scope,.reset-scope,.task-link{
+    display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:0;min-height:22px;color:var(--muted);
+    border:0;min-width:0;white-space:nowrap
+  }
+  .project-context svg,.task-link svg{width:14px;height:14px}
+  :is(.org-scope,.project-context button,.reset-scope,.task-link):hover{background:none;color:var(--dfkey);text-decoration:underline;text-underline-offset:4px}
+  .task-link,.reset-scope{color:var(--dfkey)}
+  .org-scope{color:var(--ink);font-size:14px}
+  .star-entry{display:grid;grid-template-columns:minmax(170px,1.4fr) minmax(150px,1.1fr) 82px 82px 107px 34px;align-items:center;gap:12px;min-height:60px;padding:0 12px;border-bottom:1px solid var(--line);font-size:13px}
+  .star-entry:not(.star-header):hover{background:var(--hover)}
+  .star-entry>button:not(.icon){min-width:0;display:flex;justify-content:flex-start;gap:10px;align-items:center;padding:0 2px;text-align:left}
+  .star-entry>button:not(.icon):hover{color:var(--dfkey);background:transparent}
+  .star-entry .truncate{min-width:0}
+  .star-entry small{white-space:nowrap}
+  .star-header{min-height:40px;color:var(--muted);background:var(--side);border-radius:6px}
+  .df-table .star button[aria-pressed=true]{background:none}
+  .star-entry .starred svg,.star button.starred svg{color:var(--gold);fill:var(--gold)}
+  .project-desk .table-scroll table{min-width:0}
+  .project-desk tr td:first-child .link{white-space:normal;overflow-wrap:anywhere;text-align:left}
+}
+@media(max-width:1250px){
+  #root .studio .df-library{
+    .star-entry{gap:8px;grid-template-columns:minmax(145px,1.35fr) minmax(120px,1fr) 68px 67px 96px 32px}
+    .project-desk .table-scroll :is(td,th){padding-inline:7px}
+    .project-desk td .company-mark{display:none}
+  }
+}
+
+
+#root .studio .df-library {
+  .crumb [aria-current=page]{background:transparent;color:var(--muted)}
+  .fileline .folder-link{max-width:100%;display:block;color:var(--muted);font-size:13px;text-align:left}
+  .fileline .folder-link:hover{color:var(--dfkey);text-decoration:underline}
+  .rail .all-stars,.desk-projects .rail-clear{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;min-height:31px;padding:0 12px;justify-content:flex-start}
+  .rail .all-stars{border-top:1px solid var(--line);margin-top:3px;padding-top:4px;flex-shrink:0;border-radius:0}
+  .rail .all-stars .ico,.rail .rail-clear .ico{width:14px;height:14px}
+  .rail .all-stars .ico:last-child{margin-left:auto}
+  .rail .all-stars small{font-size:12px}
+  .rail .rail-clear{margin-top:6px;padding-left:13px;color:var(--dfkey)}
+  .rail .rail-clear:hover,.rail .all-stars:hover{background:var(--hover);color:var(--dfkey)}
+  .slot .toolbar{flex-wrap:wrap}
+  .desk-upload .upload-target{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-bottom:14px}
+  .desk-upload .upload-target svg{width:16px;color:var(--dfkey)}
+  .df-table .cols select {appearance:auto;max-width:98px}
+  .df-table .cols select option {background:var(--paper);color:var(--ink)}
+  .df-table .fileline .aux{min-width:0}
+}
+@media(max-height:760px){
+  #root .studio .df-library .rail{gap:1px}
+  #root .studio .df-library .rail h3:not(:first-child){margin-top:10px;margin-bottom:5px}
+  #root .studio .df-library .rail .railbtn{min-height:34px}
+}
+
+
+#root .studio .sidebar .desk-news {
+  &>div {width:410px;max-height:min(540px,calc(100vh - 110px));padding-top:0}
+  .notice-tabs {position:sticky;top:0;display:flex;gap:6px;padding:13px 0 11px;background:var(--paper);z-index:1;border-bottom:1px solid var(--line)}
+  .notice-tabs button {padding:6px 13px;font-size:13px;color:var(--muted)}
+  .notice-tabs button[aria-pressed=true] {color:var(--dfkey);background:var(--keybg);font-weight:600}
+  .news>div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;margin:0;gap:12px;padding:15px 0}
+  .news>div>button {align-self:start;padding:3px 8px;white-space:nowrap}
+  .news small {line-height:24px}
+  .news>div[data-read=false] small:before {content:"";display:inline-block;margin-right:7px;width:6px;height:6px;background:var(--dfkey);border-radius:50%;vertical-align:2px}
+  &>div>p {padding:22px 0 10px;text-align:center;color:var(--muted)}
+}
+#root .studio .df-library .fileline .time .submit-type {display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.2}
+

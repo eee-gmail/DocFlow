@@ -1,0 +1,71 @@
+{
+  "b": [
+    "DEMO-B1",
+    "DEMO-B2"
+  ],
+  "uploads": [
+    {
+      "name": "reopen-1797472516799.bin",
+      "size": 17825792,
+      "sha256": "22db29f7d8d7954ee06c00b03cf95a67f7622c337f19b0cb676cde336c79af84",
+      "taskId": "3f40feb9-e1a9-48a5-ba52-356ffb389054",
+      "total": 3
+    },
+    {
+      "name": "reopen-1797472489202.bin",
+      "size": 17825792,
+      "sha256": "bc9c43b9aae863b9bd19bd1ca507f1127974cbd7569304fcfa66125de20c516a",
+      "taskId": "2f194009-efc2-4bff-9db6-29ebeb0fae90",
+      "total": 3
+    },
+    {
+      "name": "network-1797472237818.bin",
+      "size": 26214400,
+      "sha256": "7ee52efc755eacac33c6f67f5d1f3d083bb1b29b5af2732710a7deac0b5fe47d",
+      "taskId": "5129b3f2-7f6a-49bc-b4a4-3305ede223a8",
+      "total": 4
+    },
+    {
+      "name": "pages-512MiB.pdf",
+      "size": 537149520,
+      "sha256": "b4f968b736e924e4cd09ccc4020484fe85a2accc2742c3a1cedce260bb1052f4",
+      "taskId": "bb5c115c-34e6-471f-8f48-3a78de7c63da",
+      "total": 65
+    },
+    {
+      "name": "transfer-2GiB.bin",
+      "size": 2147483648,
+      "sha256": "f7bc38e1cca84fda743a0e86a8a4649e501ac2265380aa74ba0201f3797ed106",
+      "taskId": "429101fc-9887-4789-92f3-24480809e3e1",
+      "total": 256
+    }
+  ],
+  "audit": [
+    [
+      "GRANT",
+      1
+    ],
+    [
+      "AUTO_SUBMIT",
+      1
+    ]
+  ],
+  "registration": [
+    [
+      "registration.txt",
+      "REGISTRATION",
+      "SAVED"
+    ],
+    [
+      "acceptance.txt",
+      "ACCEPTANCE",
+      "SUBMITTED"
+    ]
+  ],
+  "close": [
+    [
+      "auto-1797471989691.txt",
+      "SUBMITTED"
+    ]
+  ]
+}

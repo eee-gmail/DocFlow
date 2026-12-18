@@ -1,0 +1,132 @@
+/* Both menu and trigger have equal, fixed tracks on either side of the label. */
+#root .mode {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 124px;
+  background: transparent;
+  color: var(--muted);
+}
+#root .mode :is(button.mode-trigger,button[role=menuitemradio]) {
+  display: grid;
+  grid-template-columns: 20px minmax(0,1fr) 20px;
+  place-items: center;
+  gap: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  width: 100%;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: center;
+  color: inherit;
+}
+#root .mode .mode-trigger .ico:last-child { width: 14px; transition: transform .16s ease }
+#root .mode .mode-trigger[aria-expanded=true] .ico:last-child { transform: rotate(180deg) }
+#root .mode .mode-options {
+  position: absolute;
+  top: calc(100% + 7px);
+  inset-inline: -6px;
+  display: grid;
+  gap: 3px;
+  padding: 5px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+  box-shadow: 0 6px 24px #041b351a;
+}
+#root .mode .mode-options .ico { width: 16px; height: 16px }
+#root .mode .mode-options button:focus-visible { outline: 2px solid var(--dfkey); outline-offset: -2px }
+#root .mode button:is(:hover,[aria-expanded=true]) { background: var(--hover); color: var(--dfkey) }
+#root .mode .mode-options button[aria-checked=true] { background: var(--keybg); color: var(--dfkey); font-weight: 500 }
+@media (prefers-reduced-motion:no-preference) {
+  #root .mode .mode-options { animation: expand-schemes .14s ease-out }
+  @keyframes expand-schemes { from { opacity: 0; transform: translateY(-4px) } }
+}
+
+#root .studio .df-library .files .find {
+  min-width: 265px;
+  grid-template-columns: 18px minmax(0,1fr) 20px;
+  display: grid;
+  padding-inline: 12px;
+  transition: border-color .15s, box-shadow .15s;
+}
+#root .studio .df-library .files .find:focus-within { box-shadow: 0 0 0 3px var(--keybg) }
+#root .studio .df-library .files .find input[type=search] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  max-width: 100%;
+}
+#root .studio .df-library .files .find kbd {
+  display: grid;
+  height: 20px;
+  padding: 0;
+  place-items: center;
+}
+#root .studio .df-library .desk-projects .railbtn { gap: 10px; padding-inline: 10px }
+#root .studio .df-library .company-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  background: white;
+  box-shadow: 0 1px 2px #031e4409, inset 0 0 0 1px #152c5110;
+}
+html[data-theme=dark] #root .studio .df-library .company-mark { background: #e2ebf8 }
+
+#root .studio .df-library .volume-strip {
+  position: relative;
+  margin: 18px 0 26px;
+  min-width: 0;
+}
+#root .studio .df-library .volume-strip .volumes {
+  --distance: clamp(12px,2.3vw,38px);
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 3 * var(--distance)) / 4);
+  gap: var(--distance);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 12px 0 9px;
+  margin: 0;
+}
+#root .studio .df-library .volumes .folder { scroll-snap-align: start; outline-offset: -1px }
+#root .studio .df-library .files .volume-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: absolute;
+  width: 100%;
+  top: 100%;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#root .studio .df-library .files .volume-pager span { min-width: 62px; text-align: center }
+#root .studio .df-library .files .volume-pager button {
+  min-height: 25px;
+  width: 29px;
+  padding: 0;
+  background: var(--side);
+  color: var(--muted);
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+#root .studio .df-library .files .volume-pager button:hover:not(:disabled) { color: var(--dfkey); background: var(--keybg) }
+#root .studio .df-library .files .volume-pager .ico { width: 15px; height: 15px }
+#root .studio .df-library .files .volume-pager button:first-child .ico { transform: rotate(180deg) }
+@media (max-width:1250px) {
+  #root .studio .df-library .files .volumes .caption { font-size: 13px; gap: 6px }
+}
+@media (prefers-reduced-motion:reduce) {
+  #root .studio .df-library .volumes .folder :is(.face,.leaf) { transition: none }
+}
